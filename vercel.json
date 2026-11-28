@@ -1,6 +1,6 @@
 {
   "headers": [
-    { "source": "/(assets/.*|.*\.html|)", "headers": [
+    { "source": "/(assets/.*|index.html|login.html|panel.html|daftar.html|beli.html|super.html|)", "headers": [
       { "key": "Cache-Control", "value": "no-cache" }
     ] },
     { "source": "/(.*)", "headers": [
