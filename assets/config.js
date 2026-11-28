@@ -5,6 +5,9 @@ window.BSR_CONFIG = {
 
   /* Penjualan sistem ke penyelenggara lomba lain */
   waAdmin: '6281218970872',          // WhatsApp untuk konfirmasi pembayaran (format 62…)
+  // Pembayaran langsung di web lewat Midtrans (server di proyek Coach Planner, folder api/).
+  // clientKey kosong = cadangan Lynk.id + konfirmasi WhatsApp.
+  midtrans: { clientKey: '', production: false, api: 'https://coach-planner-alpha.vercel.app/api/bayar' },
   lynk: 'https://lynk.id/maswahid05/303m7rrvvlly',                        // link produk Lynk.id; kosong = langsung ke WhatsApp
   harga: 'Rp250.000 / lomba (aktif 3 bulan)',                       // contoh: 'Rp350.000 / lomba' (kosong = tidak ditampilkan)
   // Di Lynk.id, isi "link setelah pembelian" dengan: https://<alamat-vercel>/beli.html?sudah=1
