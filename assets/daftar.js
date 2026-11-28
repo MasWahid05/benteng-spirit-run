@@ -152,6 +152,14 @@
   }
 
   async function mulai() {
+    // daftar.html?lomba=kode → pendaftaran untuk lomba milik admin lomba (pembeli sistem)
+    const kode = new URLSearchParams(location.search).get('lomba');
+    if (kode) {
+      let l = null;
+      try { l = await BSR.cariLomba(kode); } catch (e) { }
+      if (!l || !l.api) { $('#panel').innerHTML = '<div class="done"><h2>Lomba tidak ditemukan</h2><p class="muted">Tautan pendaftaran ini tidak aktif. Hubungi panitia lomba untuk tautan yang benar.</p></div>'; return; }
+      BSR.apiLomba = l.api;
+    }
     if (!BSR.apiUrl()) { BSR.demo = true; $('#note-top').innerHTML = '<p class="note warn small" style="margin-top:12px"><b>Pratinjau:</b> halaman belum tersambung ke spreadsheet panitia, data tidak benar-benar tersimpan.</p>'; }
     else BSR.demo = false;
     try { INFO = await BSR.call('info'); }

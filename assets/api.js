@@ -10,7 +10,9 @@
     set(k, v) { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) { } },
   };
   BSR.ls = ls;
-  BSR.apiUrl = () => (ls.get('bsr_api') || (window.BSR_CONFIG && window.BSR_CONFIG.api) || '').trim();
+  // Urutan: mesin lomba milik akun yang sedang masuk (sesi) → alamat yang disimpan di perangkat → bawaan
+  BSR.apiUrl = () => (BSR.apiLomba || ss.get('bsr_api_s') || ls.get('bsr_api') || (window.BSR_CONFIG && window.BSR_CONFIG.api) || '').trim();
+  BSR.setSessionApi = u => ss.set('bsr_api_s', u ? String(u).trim() : null);
   BSR.setApiUrl = u => ls.set('bsr_api', u ? String(u).trim() : null);
   BSR.token = () => ss.get('bsr_token');
   BSR.setToken = t => ss.set('bsr_token', t);

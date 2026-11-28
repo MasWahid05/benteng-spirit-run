@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Super Admin — Benteng Spirit Run</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0A0C10">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23FFD23F'/%3E%3Cpath d='M7 22h4l3-9 4 11 3-7h4' fill='none' stroke='%230A0C10' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;500;600;700;800&family=Barlow+Semi+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css?v=11">
+<style>
+  body{background:var(--bg)}
+  .top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .top .in{max-width:1080px;margin:auto;padding:12px 16px;display:flex;align-items:center;gap:12px}
+  .top .lg{display:flex;align-items:center;gap:10px;font-family:var(--font-judul);text-transform:uppercase;letter-spacing:.03em;color:var(--text);text-decoration:none;font-size:1.05rem}
+  .top .lg span{width:34px;height:34px;border-radius:8px;background:#FFD23F;display:grid;place-items:center;transform:skewX(-6deg)}
+  .top .lg svg{width:20px;height:20px;color:#0A0C10}
+  .top .grow{flex:1}
+  .wrapS{max-width:1080px;margin:auto;padding:24px 16px 80px}
+  h1.t{font-family:var(--font-judul);font-weight:400;text-transform:uppercase;font-size:clamp(1.8rem,2.4vw + 1rem,2.6rem);margin:0 0 4px;letter-spacing:.01em}
+  .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:18px;align-items:start;margin-top:20px}
+  .cardS{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px}
+  .cardS h2{font-size:1.05rem;margin:0 0 12px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .stat{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .stat div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-width:120px}
+  .stat b{display:block;font-family:var(--font-judul);font-weight:400;font-size:1.6rem;line-height:1.1}
+  .stat span{font-size:.78rem;color:var(--muted)}
+  .buyer{border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:8px;background:var(--surface-2)}
+  .buyer + .buyer{margin-top:10px}
+  .buyer .h{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+  .buyer .h b{font-size:1rem}
+  .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+  .pill.ok{background:rgb(59 130 246/.16);color:#60A5FA}
+  .pill.wait{background:rgb(255 210 63/.16);color:var(--brand)}
+  .pill.off{background:rgb(196 70 42/.16);color:#E0613F}
+  .buyer code{font-size:.78rem;word-break:break-all}
+  .buyer .toolbar{display:flex;gap:6px;flex-wrap:wrap}
+  .guide{margin-top:18px}
+  .guide ol{margin:8px 0 0;padding-left:20px;display:grid;gap:6px;font-size:.88rem}
+  .hint{font-size:.78rem;color:var(--muted);margin:4px 0 0}
+  .gate{max-width:480px;margin:12vh auto;text-align:center}
+  @media (max-width:860px){.grid2{grid-template-columns:1fr}.row2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <a class="lg" href="index.html"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17h3l3-7 4 9 3-6h3"/></svg></span>Super Admin</a>
+  <span class="grow"></span>
+  <a class="btn btn-sm" href="login.html">Lomba saya (PIN)</a>
+  <button class="btn btn-sm btn-ghost" id="keluar">Keluar</button>
+</div></header>
+
+<main class="wrapS" id="root"><div class="gate"><div class="spinner" style="margin:auto"></div><p class="muted">Memeriksa akun…</p></div></main>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+
+<script src="assets/config.js?v=11"></script>
+<script src="assets/api.js?v=11"></script>
+<script src="assets/akun.js?v=11"></script>
+<script>
+(function () {
+  try { const t = localStorage.getItem('bsr_tema'); if (t) document.documentElement.dataset.theme = t; } catch (e) { }
+  const $ = s => document.querySelector(s);
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const tgl = ms => new Date(ms).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+  const toast = (t, k) => { const d = document.createElement('div'); d.className = 'toast ' + (k || ''); d.textContent = t; $('#toasts').appendChild(d); setTimeout(() => d.remove(), 3500); };
+  const root = $('#root');
+  const base = location.origin + location.pathname.replace(/[^/]*$/, '');
+  let daftar = [], edit = null;
+
+  $('#keluar').onclick = async () => { await BSR.Akun.keluar(); location.replace('login.html'); };
+
+  function gate(judul, isi, tombol) {
+    root.innerHTML = '<div class="gate cardS"><h1 class="t">' + esc(judul) + '</h1><p class="muted">' + isi + '</p>' + (tombol || '') + '</div>';
+  }
+
+  async function mulai() {
+    await BSR.Akun.load();
+    if (!BSR.Akun.user) {
+      gate('Khusus super admin', 'Masuk dengan akun Google pemilik sistem.', '<button class="btn btn-brand" id="m">Masuk dengan Google</button>');
+      $('#m').onclick = async () => { try { if (await BSR.Akun.masuk()) mulai(); } catch (e) { toast(e.message, 'err'); } };
+      return;
+    }
+    const r = await BSR.Akun.peran();
+    if (r.jenis !== 'super') {
+      gate('Khusus super admin', 'Akun <b>' + esc(r.user.email) + '</b> bukan super admin.' + (r.jenis === 'pembeli' ? ' Buka panel lomba Anda lewat halaman masuk.' : ''), '<a class="btn btn-brand" href="login.html">Ke halaman masuk</a>');
+      return;
+    }
+    tampil();
+    muat();
+  }
+
+  function tampil() {
+    root.innerHTML =
+      '<span class="small muted">Masuk sebagai ' + esc(BSR.Akun.user.email) + '</span><h1 class="t">Admin lomba (pembeli)</h1>' +
+      '<p class="muted" style="margin:0;max-width:70ch">Setelah pembeli konfirmasi pembayaran di WhatsApp, daftarkan email Google-nya di sini. Pembeli masuk lewat <b>Masuk dengan Google</b> dan langsung mendapat panel lombanya sendiri. Data lombanya disimpan di spreadsheet terpisah, tidak tercampur dengan lomba Anda.</p>' +
+      '<div class="stat" id="stat"></div>' +
+      '<div class="grid2">' +
+      '<form class="cardS" id="f"><h2 id="f-judul">Tambah admin lomba</h2>' +
+      '<label class="field"><span>Email Google pembeli</span><input class="input" id="email" type="email" required placeholder="nama@gmail.com"></label>' +
+      '<label class="field"><span>Nama lomba / penyelenggara</span><input class="input" id="nama" required placeholder="Contoh: Cikokol Fun Run 2027"></label>' +
+      '<div class="row2"><label class="field"><span>Kode lomba (untuk tautan)</span><input class="input" id="lomba" placeholder="otomatis dari nama"></label>' +
+      '<label class="field"><span>No. WhatsApp pembeli</span><input class="input" id="kontak" inputmode="tel" placeholder="08…"></label></div>' +
+      '<label class="field"><span>Alamat mesin Apps Script lomba ini (URL /exec)</span><input class="input" id="api" placeholder="https://script.google.com/macros/s/…/exec"><p class="hint">Boleh dikosongkan dulu. Pembeli melihat "sedang disiapkan" sampai alamat diisi.</p></label>' +
+      '<div class="row2"><label class="field"><span>Masa aktif</span><select class="input" id="masa"><option value="1">1 bulan</option><option value="3" selected>3 bulan</option><option value="6">6 bulan</option><option value="12">12 bulan</option><option value="0">Tanpa batas</option><option value="-1">Tetap (tidak diubah)</option></select></label>' +
+      '<label class="field"><span>Status</span><select class="input" id="aktif"><option value="1">Aktif</option><option value="0">Nonaktif</option></select></label></div>' +
+      '<div class="toolbar" style="margin-top:6px"><button class="btn btn-brand" id="simpan">Simpan</button><button class="btn btn-ghost" type="button" id="batal" hidden>Batal edit</button></div></form>' +
+      '<div><div class="cardS"><h2>Daftar admin lomba</h2><input class="input" id="q" placeholder="Cari email / nama lomba" style="margin-bottom:12px"><div id="list"><p class="muted">Memuat…</p></div></div>' +
+      '<details class="cardS guide"><summary><b>Cara menyiapkan mesin lomba untuk pembeli (±10 menit)</b></summary><ol>' +
+      '<li>Siapkan sekali saja <b>spreadsheet templat kosong</b>: salinan lomba Anda yang data atlet, bukti bayar, dan tab APP_ sudah dihapus. Jangan pernah menyalin spreadsheet yang berisi data atlet (NIK, HP) untuk pembeli.</li>' +
+      '<li>Untuk tiap pembeli: buka templat → <b>File › Buat salinan</b>, beri nama lomba pembeli. Skrip AplikasiWeb ikut tersalin.</li>' +
+      '<li>Di salinan: <b>Ekstensi › Apps Script › Setelan project › Properti skrip</b>, hapus <code>ADMIN_PIN</code> bila ada (agar pembeli membuat PIN sendiri). Lalu jalankan <b>setupAplikasiWeb</b> → izinkan akses.</li>' +
+      '<li><b>Terapkan › Deployment baru › Aplikasi web</b>: jalankan sebagai <b>Saya</b>, akses <b>Siapa saja</b>.</li>' +
+      '<li>Salin URL <code>/exec</code>, tempel di kolom "Alamat mesin" di sebelah kiri, lalu Simpan.</li>' +
+      '<li>Bagikan spreadsheet salinan ke email pembeli (Editor) bila mereka perlu membuka datanya langsung.</li>' +
+      '<li>Tekan <b>Kirim info ke WhatsApp</b> pada kartu pembeli. Pembeli masuk dengan Google, lalu membuat PIN panitia sendiri saat pertama masuk.</li></ol></details></div>' +
+      '</div>';
+    $('#nama').oninput = () => { if (!$('#lomba').dataset.manual) $('#lomba').value = BSR.slug($('#nama').value); };
+    $('#lomba').oninput = () => { $('#lomba').dataset.manual = '1'; };
+    $('#q').oninput = gambar;
+    $('#batal').onclick = () => isiForm(null);
+    $('#f').onsubmit = async e => {
+      e.preventDefault();
+      const masa = +$('#masa').value;
+      const a = { email: $('#email').value, nama: $('#nama').value.trim(), lomba: $('#lomba').value || $('#nama').value, kontak: $('#kontak').value.trim(), api: $('#api').value.trim(), aktif: $('#aktif').value === '1' };
+      a.sampai = masa === -1 ? (edit ? edit.sampai : null) : masa === 0 ? null : Date.now() + masa * 30.44 * 864e5;
+      $('#simpan').disabled = true;
+      try { await BSR.Akun.simpan(a); toast(edit ? 'Perubahan disimpan' : 'Admin lomba ditambahkan', 'ok'); isiForm(null); await muat(); }
+      catch (err) { toast(err.message, 'err'); } finally { $('#simpan').disabled = false; }
+    };
+    $('#list').addEventListener('click', async e => {
+      const b = e.target.closest('[data-act]'); if (!b) return;
+      const a = daftar.find(x => x.email === b.dataset.email); if (!a) return;
+      if (b.dataset.act === 'edit') { isiForm(a); window.scrollTo({ top: $('#f').offsetTop - 70, behavior: 'smooth' }); }
+      if (b.dataset.act === 'salin') { try { await navigator.clipboard.writeText(base + 'daftar.html?lomba=' + a.lomba); toast('Tautan pendaftaran disalin', 'ok'); } catch (x) { prompt('Salin tautan:', base + 'daftar.html?lomba=' + a.lomba); } }
+      if (b.dataset.act === 'hapus') {
+        if (!confirm('Hapus akses ' + a.email + '? Spreadsheet lombanya tidak ikut terhapus.')) return;
+        try { await BSR.Akun.hapus(a.email); toast('Akses dihapus', 'ok'); await muat(); } catch (err) { toast(err.message, 'err'); }
+      }
+    });
+  }
+
+  function isiForm(a) {
+    edit = a;
+    $('#f-judul').textContent = a ? 'Edit ' + a.email : 'Tambah admin lomba';
+    $('#email').value = a ? a.email : ''; $('#email').readOnly = !!a;
+    $('#nama').value = a ? a.nama : ''; $('#lomba').value = a ? a.lomba : ''; $('#lomba').dataset.manual = a ? '1' : '';
+    $('#kontak').value = a ? a.kontak || '' : ''; $('#api').value = a ? a.api || '' : '';
+    $('#masa').value = a ? '-1' : '3'; $('#aktif').value = a && a.aktif === false ? '0' : '1';
+    $('#batal').hidden = !a;
+  }
+
+  async function muat() {
+    try { daftar = await BSR.Akun.daftar(); gambar(); }
+    catch (e) { $('#list').innerHTML = '<p class="note warn small">Gagal memuat: ' + esc(e.message) + '</p>'; }
+  }
+
+  function status(a) {
+    if (a.aktif === false) return ['off', 'Nonaktif'];
+    if (a.sampai && a.sampai < Date.now()) return ['off', 'Habis'];
+    if (!a.api) return ['wait', 'Disiapkan'];
+    return ['ok', 'Aktif'];
+  }
+  function waInfo(a) {
+    const no = String(a.kontak || '').replace(/\D/g, '').replace(/^0/, '62');
+    const msg = 'Halo, akun admin lomba *' + (a.nama || a.lomba) + '* di Sistem Perlombaan Benteng Spirit Run sudah aktif.' +
+      '\n\n1. Masuk panel: ' + base + 'login.html\n   Tekan "Masuk dengan Google" dengan email ' + a.email + ', lalu buat PIN panitia.' +
+      '\n2. Tautan pendaftaran atlet: ' + base + 'daftar.html?lomba=' + a.lomba +
+      (a.sampai ? '\n\nMasa aktif sampai ' + tgl(a.sampai) + '.' : '') + '\n\nTerima kasih!';
+    return 'https://wa.me/' + no + '?text=' + encodeURIComponent(msg);
+  }
+
+  function gambar() {
+    const q = ($('#q').value || '').toLowerCase();
+    const n = { ok: 0, wait: 0, off: 0 }; daftar.forEach(a => n[status(a)[0]]++);
+    $('#stat').innerHTML = '<div><b>' + daftar.length + '</b><span>Admin lomba</span></div><div><b>' + n.ok + '</b><span>Aktif</span></div><div><b>' + n.wait + '</b><span>Menunggu mesin</span></div><div><b>' + n.off + '</b><span>Habis / nonaktif</span></div>';
+    const rows = daftar.filter(a => !q || (a.email + ' ' + a.nama + ' ' + a.lomba).toLowerCase().includes(q));
+    $('#list').innerHTML = rows.length ? rows.map(a => {
+      const s = status(a);
+      return '<div class="buyer"><div class="h"><div><b>' + esc(a.nama || a.lomba) + '</b><br><span class="small muted">' + esc(a.email) + (a.kontak ? ' · ' + esc(a.kontak) : '') + '</span></div><span class="pill ' + s[0] + '">' + s[1] + '</span></div>' +
+        '<div class="small muted">' + (a.sampai ? 'Aktif sampai ' + tgl(a.sampai) : 'Tanpa batas waktu') + ' · tautan daftar: <code>daftar.html?lomba=' + esc(a.lomba) + '</code></div>' +
+        '<div class="toolbar"><button class="btn btn-sm" data-act="edit" data-email="' + esc(a.email) + '">Edit</button>' +
+        (a.kontak && a.api ? '<a class="btn btn-sm btn-brand" target="_blank" rel="noopener" href="' + esc(waInfo(a)) + '">Kirim info ke WhatsApp</a>' : '') +
+        (a.api ? '<button class="btn btn-sm" data-act="salin" data-email="' + esc(a.email) + '">Salin tautan daftar</button>' : '') +
+        '<button class="btn btn-sm btn-ghost" data-act="hapus" data-email="' + esc(a.email) + '">Hapus</button></div></div>';
+    }).join('') : '<p class="muted">' + (daftar.length ? 'Tidak ada yang cocok.' : 'Belum ada admin lomba. Tambahkan dari formulir di sebelah kiri.') + '</p>';
+  }
+
+  mulai().catch(e => gate('Gagal memuat', esc(e.message)));
+})();
+</script>
+</body>
+</html>

@@ -40,6 +40,11 @@
   .alt{display:grid;gap:8px;margin-top:18px}
   .sep{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.78rem;margin:20px 0 12px}
   .sep::before,.sep::after{content:"";flex:1;height:1px;background:var(--line)}
+  .akun-box{margin-top:16px}
+  .akun-card{border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:14px 16px;display:grid;gap:10px}
+  .akun-card .who{display:flex;gap:10px;align-items:center;font-size:.88rem}
+  .akun-card .who img{width:34px;height:34px;border-radius:50%}
+  .akun-card .tag{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--brand-soft);color:var(--brand);font-weight:800;font-size:.72rem;text-transform:uppercase;letter-spacing:.04em}
   details{margin-top:16px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--surface)}
   summary{cursor:pointer;font-weight:700;font-size:.85rem}
   @media (max-width:860px){.wrapL{grid-template-columns:1fr}.art{min-height:auto;padding-bottom:36px}.art h1{font-size:2rem}.pts{display:none}.foot-art{display:none}}
@@ -66,7 +71,9 @@
       <h2>Masuk panel panitia</h2>
       <p class="muted" style="margin:0">Masukkan PIN panitia untuk mengelola data lomba.</p>
       <div id="msg"></div>
-      <form id="f" style="margin-top:18px">
+      <div id="akun" class="akun-box"><button class="btn" id="g-masuk" type="button" style="width:100%;min-height:48px"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.6 3.8-5.5 3.8-3.3 0-6-2.7-6-6.1s2.7-6.1 6-6.1c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.2 14.6 2.2 12 2.2 6.6 2.2 2.2 6.6 2.2 12s4.4 9.8 9.8 9.8c5.7 0 9.4-4 9.4-9.6 0-.6-.1-1.1-.2-1.6H12z"/></svg>Masuk dengan Google</button><p class="small muted" style="margin:8px 0 0">Untuk penyelenggara yang sudah membeli sistem: masuk dengan email yang didaftarkan.</p></div>
+      <div class="sep" id="sep-pin">atau masuk dengan PIN</div>
+      <form id="f" style="margin-top:6px">
         <label class="field"><span>PIN panitia</span>
           <div class="pinwrap"><input class="input" id="pin" type="password" inputmode="numeric" autocomplete="current-password" required minlength="4" aria-describedby="pinhelp">
           <button type="button" id="lihat" aria-label="Tampilkan PIN"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
@@ -89,8 +96,9 @@
 </div>
 <div id="loading" class="loading hidden" role="alert"><div style="text-align:center"><div class="spinner" style="margin:auto"></div><p id="loading-msg">Memeriksa PIN…</p></div></div>
 
-<script src="assets/config.js?v=10"></script>
-<script src="assets/api.js?v=10"></script>
+<script src="assets/config.js?v=11"></script>
+<script src="assets/api.js?v=11"></script>
+<script src="assets/akun.js?v=11"></script>
 <script>
 (function () {
   const $ = s => document.querySelector(s);
@@ -118,7 +126,47 @@
       note(err.message, 'warn'); $('#pin').select();
     } finally { $('#loading').classList.add('hidden'); }
   };
-  $('#pin').focus();
+  if (!BSR.Akun.user) $('#pin').focus();
+
+  /* ---- akun Google: super admin / pembeli sistem ---- */
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const tgl = ms => new Date(ms).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+  const who = u => '<div class="who">' + (u.photoURL ? '<img src="' + esc(u.photoURL) + '" alt="" referrerpolicy="no-referrer">' : '') + '<div><b>' + esc(u.displayName || u.email) + '</b><br><span class="muted">' + esc(u.email) + '</span></div></div>';
+  async function tampilAkun() {
+    let r;
+    try { r = await BSR.Akun.peran(); } catch (e) { $('#akun').innerHTML = '<p class="small muted">Login Google belum tersedia: ' + esc(e.message) + '</p>'; return; }
+    const box = $('#akun'), help = $('#pinhelp');
+    if (r.jenis === 'tamu') { BSR.setSessionApi(null); return; }
+    let h = '<div class="akun-card">' + who(r.user);
+    if (r.jenis === 'super') {
+      BSR.setSessionApi(null);
+      h += '<div><span class="tag">Super admin</span></div><a class="btn btn-brand" href="super.html">Buka panel super admin</a><p class="small muted" style="margin:0">Atau masuk ke lomba Anda sendiri dengan PIN di bawah.</p>';
+    } else if (r.jenis === 'pembeli') {
+      const a = r.akun;
+      h += '<div><span class="tag">Admin lomba</span> <b>' + esc(a.nama || a.lomba) + '</b>' + (a.sampai ? '<br><span class="small muted">Aktif sampai ' + tgl(a.sampai) + '</span>' : '') + '</div>';
+      if (a.api) {
+        if (BSR.apiUrl() !== a.api) { BSR.setToken(null); BSR.setSessionApi(a.api); }
+        h += '<p class="small muted" style="margin:0">Masukkan PIN panitia lomba Anda di bawah. Tautan pendaftaran atlet: <a href="daftar.html?lomba=' + encodeURIComponent(a.lomba) + '">daftar.html?lomba=' + esc(a.lomba) + '</a></p>';
+        $('#sep-pin').textContent = 'PIN panitia ' + (a.nama || 'lomba Anda');
+        if (help) help.textContent = 'Pertama kali masuk? PIN yang Anda ketik akan menjadi PIN panitia lomba Anda.';
+        $('#pin').focus();
+      } else {
+        h += '<p class="note warn small" style="margin:0">Sistem lomba Anda sedang disiapkan admin. Anda akan dikabari lewat WhatsApp setelah siap.</p>';
+        $('#f').hidden = true; $('#sep-pin').hidden = true;
+      }
+    } else {
+      BSR.setSessionApi(null);
+      h += '<p class="note warn small" style="margin:0">' + (r.alasan === 'habis' ? 'Masa aktif akun Anda sudah habis.' : r.alasan === 'dinonaktifkan' ? 'Akun Anda sedang dinonaktifkan.' : 'Email ini belum terdaftar sebagai admin lomba.') + ' Jika sudah membayar, kirim konfirmasi ke WhatsApp admin.</p><a class="btn btn-brand" href="beli.html?sudah=1&email=' + encodeURIComponent(r.user.email || '') + '">Konfirmasi pembayaran</a>';
+    }
+    h += '<button class="btn btn-ghost btn-sm" id="g-keluar" type="button" style="justify-self:start">Ganti akun Google</button></div>';
+    box.innerHTML = h;
+    $('#g-keluar').onclick = async () => { await BSR.Akun.keluar(); BSR.setSessionApi(null); BSR.setToken(null); location.replace('login.html'); };
+  }
+  $('#g-masuk').onclick = async () => {
+    $('#g-masuk').disabled = true;
+    try { const u = await BSR.Akun.masuk(); if (u) await tampilAkun(); } catch (e) { note(e.message, 'warn'); } finally { const b = $('#g-masuk'); if (b) b.disabled = false; }
+  };
+  BSR.Akun.load().then(() => { if (BSR.Akun.user) tampilAkun(); else BSR.setSessionApi(null); }).catch(() => { });
 })();
 </script>
 </body>
