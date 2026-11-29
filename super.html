@@ -181,7 +181,7 @@
     $('#list').innerHTML = rows.length ? rows.map(a => {
       const s = status(a);
       return '<div class="buyer"><div class="h"><div><b>' + esc(a.nama || a.lomba) + '</b><br><span class="small muted">' + esc(a.email) + (a.kontak ? ' · ' + esc(a.kontak) : '') + '</span></div><span class="pill ' + s[0] + '">' + s[1] + '</span></div>' +
-        (a.bayar ? '<div class="small"><span class="pill ok">Lunas · Midtrans</span> ' + esc(a.pemesan || '') + (a.tglLomba ? ' · lomba ' + esc(a.tglLomba) : '') + '</div>' : '') + '<div class="small muted">' + (a.sampai ? 'Aktif sampai ' + tgl(a.sampai) : 'Tanpa batas waktu') + ' · tautan daftar: <code>daftar.html?lomba=' + esc(a.lomba) + '</code></div>' +
+        '<div class="small muted">' + (a.sampai ? 'Aktif sampai ' + tgl(a.sampai) : 'Tanpa batas waktu') + ' · tautan daftar: <code>daftar.html?lomba=' + esc(a.lomba) + '</code></div>' +
         '<div class="toolbar"><button class="btn btn-sm" data-act="edit" data-email="' + esc(a.email) + '">Edit</button>' +
         (a.kontak && a.api ? '<a class="btn btn-sm btn-brand" target="_blank" rel="noopener" href="' + esc(waInfo(a)) + '">Kirim info ke WhatsApp</a>' : '') +
         (a.api ? '<button class="btn btn-sm" data-act="salin" data-email="' + esc(a.email) + '">Salin tautan daftar</button>' : '') +

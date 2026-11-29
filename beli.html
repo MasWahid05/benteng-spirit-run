@@ -62,7 +62,6 @@
     <h2>Konfirmasi pembayaran</h2>
     <label class="field"><span>Nama Anda</span><input class="input" id="nama" required autocomplete="name"></label>
     <label class="field"><span>Email Google (dipakai untuk masuk panel)</span><input class="input" id="email" type="email" required autocomplete="email" placeholder="nama@gmail.com"></label>
-    <label class="field" id="f-hp" hidden><span>No. WhatsApp</span><input class="input" id="hp" type="tel" inputmode="tel" autocomplete="tel" placeholder="08…"></label>
     <label class="field"><span>Nama lomba / penyelenggara</span><input class="input" id="lomba" required placeholder="Contoh: Cikokol Fun Run 2027"></label>
     <label class="field"><span>Perkiraan tanggal lomba</span><input class="input" id="tgl" type="date"></label>
     <label class="field"><span>Catatan (opsional)</span><textarea class="input" id="cat" rows="2" placeholder="Jumlah kategori, perkiraan peserta, dll."></textarea></label>
@@ -71,7 +70,7 @@
   </form>
 </main>
 
-<script src="assets/config.js?v=12"></script>
+<script src="assets/config.js?v=11"></script>
 <script>
 (function () {
   try { const t = localStorage.getItem('bsr_tema'); if (t) document.documentElement.dataset.theme = t; } catch (e) { }
@@ -88,48 +87,11 @@
     $('#done').innerHTML = '<div class="done-b small"><b>Pembayaran selesai.</b> Lengkapi data di bawah lalu tekan tombol hijau, WhatsApp akan terbuka dengan pesan otomatis.</div>';
     $('#nama').focus();
   }
-  /* ---- pembayaran langsung di web (Midtrans Snap) ---- */
-  const MT = C.midtrans && C.midtrans.clientKey ? C.midtrans : null;
-  if (MT && !sudah) {
-    $('#bayar').removeAttribute('target'); $('#bayar').href = '#f'; $('#bayar').textContent = 'Bayar sekarang';
-    $('#f h2').textContent = 'Data pemesan & pembayaran';
-    $('#f-hp').hidden = false; $('#hp').required = true;
-    $('#kirim').classList.replace('btn-wa', 'btn-brand'); $('#kirim').textContent = 'Bayar ' + (C.harga ? C.harga.split(' ')[0] : '') + ' sekarang';
-    $('#kirim').nextElementSibling.textContent = 'QRIS, GoPay, ShopeePay, atau transfer virtual account bank. Akun admin lomba dibuat otomatis setelah pembayaran berhasil.' + (MT.production ? '' : ' (Mode uji coba: tidak ada uang sungguhan.)');
-    const steps = document.querySelectorAll('.steps li');
-    if (steps[0]) steps[0].innerHTML = '<b>Isi data & bayar di halaman ini</b>QRIS, e-wallet, atau virtual account bank.';
-    if (steps[1]) steps[1].innerHTML = '<b>Akun tercatat otomatis</b>Begitu pembayaran berhasil, email Google Anda langsung terdaftar sebagai admin lomba.';
-  }
-  function snapJs() {
-    if (window.snap) return Promise.resolve(window.snap);
-    return new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = MT.production ? 'https://app.midtrans.com/snap/snap.js' : 'https://app.sandbox.midtrans.com/snap/snap.js'; sc.setAttribute('data-client-key', MT.clientKey); sc.onload = () => ok(window.snap); sc.onerror = () => no(new Error('Gagal memuat pembayaran. Periksa internet.')); document.head.appendChild(sc); });
-  }
-  function selesai(d, judul, isi) {
-    const wa = 'https://wa.me/' + C.waAdmin + '?text=' + encodeURIComponent('Halo Kak Wahid, saya sudah membayar Sistem Perlombaan Benteng Spirit Run.\n\nNama: ' + d.nama + '\nEmail Google: ' + d.email + '\nNama lomba: ' + d.lomba + '\n\nMohon sistem lomba saya disiapkan. Terima kasih.');
-    $('#f').innerHTML = '<div class="done-b"><b style="font-size:1.1rem">' + judul + '</b><p class="small" style="margin:8px 0 0">' + isi + '</p></div><a class="btn btn-wa" style="width:100%;min-height:48px" href="' + wa + '">Kabari admin lewat WhatsApp (opsional)</a><p class="small muted" style="margin:12px 0 0">Setelah sistem siap, masuk di <a href="login.html">halaman masuk</a> dengan tombol "Masuk dengan Google" memakai email <b>' + d.email.replace(/</g, '') + '</b>.</p>';
-    window.scrollTo({ top: $('#f').offsetTop - 20, behavior: 'smooth' });
-  }
-  async function bayar(d) {
-    const btn = $('#kirim'); btn.disabled = true; const lama = btn.textContent; btn.textContent = 'Menyiapkan pembayaran…';
-    try {
-      const [snap, r] = await Promise.all([snapJs(), fetch(MT.api, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ produk: 'bsr', nama: d.nama, email: d.email, hp: d.hp, lomba: d.lomba, tgl: d.tgl, catatan: d.cat }) })]);
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok || !j.token) throw new Error(j.error || 'Server pembayaran belum siap.');
-      btn.disabled = false; btn.textContent = lama;
-      snap.pay(j.token, {
-        onSuccess: () => selesai(d, 'Pembayaran berhasil 🎉', 'Akun admin lomba untuk <b>' + d.lomba.replace(/</g, '') + '</b> sudah tercatat. Admin menyiapkan spreadsheet lomba Anda (maksimal 1×24 jam) dan mengabari lewat WhatsApp.'),
-        onPending: () => selesai(d, 'Menunggu pembayaran', 'Selesaikan pembayaran sesuai petunjuk (QRIS / virtual account). Akun tercatat otomatis begitu pembayaran diterima.'),
-        onError: () => alert('Pembayaran gagal. Silakan coba lagi.'),
-        onClose: () => { },
-      });
-    } catch (err) { btn.disabled = false; btn.textContent = lama; alert(err.message); }
-  }
-  try { const d = JSON.parse(localStorage.getItem('bsr_beli') || '{}'); ['nama', 'email', 'lomba', 'tgl', 'hp'].forEach(k => { if (d[k] && !$('#' + k).value) $('#' + k).value = d[k]; }); } catch (e) { }
+  try { const d = JSON.parse(localStorage.getItem('bsr_beli') || '{}'); ['nama', 'email', 'lomba', 'tgl'].forEach(k => { if (d[k] && !$('#' + k).value) $('#' + k).value = d[k]; }); } catch (e) { }
   $('#f').onsubmit = e => {
     e.preventDefault();
-    const d = { nama: $('#nama').value.trim(), email: $('#email').value.trim().toLowerCase(), hp: $('#hp').value.trim(), lomba: $('#lomba').value.trim(), tgl: $('#tgl').value, cat: $('#cat').value.trim() };
-    try { localStorage.setItem('bsr_beli', JSON.stringify({ nama: d.nama, email: d.email, hp: d.hp, lomba: d.lomba, tgl: d.tgl })); } catch (x) { }
-    if (MT && !sudah) { bayar(d); return; }
+    const d = { nama: $('#nama').value.trim(), email: $('#email').value.trim().toLowerCase(), lomba: $('#lomba').value.trim(), tgl: $('#tgl').value, cat: $('#cat').value.trim() };
+    try { localStorage.setItem('bsr_beli', JSON.stringify({ nama: d.nama, email: d.email, lomba: d.lomba, tgl: d.tgl })); } catch (x) { }
     const tg = d.tgl ? new Date(d.tgl + 'T00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '-';
     const msg = 'Halo Kak Wahid, saya ' + (sudah || C.lynk ? 'sudah membayar' : 'ingin memakai') + ' Sistem Perlombaan Benteng Spirit Run' + (sudah || C.lynk ? ' lewat Lynk.id' : '') + '.' +
       '\n\nNama: ' + d.nama + '\nEmail Google: ' + d.email + '\nNama lomba: ' + d.lomba + '\nTanggal lomba: ' + tg + (d.cat ? '\nCatatan: ' + d.cat : '') +
