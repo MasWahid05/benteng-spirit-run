@@ -40,6 +40,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .side{position:sticky;top:0;height:100dvh;overflow-y:auto;background:var(--surface);border-right:1px solid var(--line);padding:18px 14px;display:flex;flex-direction:column;gap:6px}
 .brand{display:flex;align-items:center;gap:10px;padding:4px 8px 14px;border-bottom:1px solid var(--line);margin-bottom:8px}
 .brand-mark{width:40px;height:40px;border-radius:9px;background:#FFD23F;display:grid;place-items:center;color:#14110A;flex:none;transform:skewX(-6deg);box-shadow:0 0 0 3px rgb(255 210 63/.2)}
+.brand-podia{background:#fff;transform:none;padding:4px;overflow:hidden}.brand-podia img{width:100%;height:100%;object-fit:contain;display:block}
 .brand b{display:block;font-family:var(--font-judul);font-weight:400;font-size:1.05rem;line-height:1.1;text-transform:uppercase;letter-spacing:.02em}
 .brand span{font-size:.75rem;color:var(--muted)}
 .nav-group{font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:14px 10px 4px}

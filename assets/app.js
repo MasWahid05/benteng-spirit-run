@@ -1,4 +1,4 @@
-/* Aplikasi Panitia — Benteng Spirit Run */
+/* Aplikasi Panitia — Podia (Sistem Perlombaan) */
 (function () {
   'use strict';
   const BSR = window.BSR, X = window.BSR_EKSPOR;
@@ -54,7 +54,7 @@
     seri: { key: '', babak: 'Penyisihan' }, bib: { kat: '', jk: '', q: '', est: true }, estKat: '',
   };
   window.BSR_INFO = () => ({
-    acara: (S.set && S.set.nama_acara) || 'BENTENG SPIRIT RUN 2026',
+    acara: (S.set && S.set.nama_acara) || 'LOMBA ATLETIK',
     penyelenggara: (S.set && S.set.penyelenggara) || 'Pengurus Cabang PASI Kota Tangerang',
     tanggal: (S.set && S.set.tanggal) || '', lokasi: (S.set && S.set.lokasi) || '',
     ketua: (S.set && S.set.ketua_panitia) || '', referee: (S.set && S.set.referee) || '',
@@ -331,7 +331,7 @@
     const selesai = cek.filter(c => c[0]).length;
     return '<div class="card" style="margin-bottom:16px;border-color:var(--brand)"><div class="card-head"><h2>Mulai di sini · ' + selesai + '/' + cek.length + ' langkah</h2><button class="btn btn-sm btn-ghost" id="mulai-tutup">Sembunyikan</button></div>' +
       '<ol style="margin:0;padding-left:20px;display:grid;gap:10px">' + cek.map(c => '<li style="' + (c[0] ? 'opacity:.55' : '') + '"><b>' + (c[0] ? '✓ ' : '') + esc(c[1]) + '</b><br><span class="muted small">' + esc(c[2]) + '</span> <a class="small" href="' + c[3] + '"' + (c[4] ? ' data-mulai="' + c[4] + '"' : '') + '>Buka</a></li>').join('') + '</ol>' +
-      '<div class="toolbar" style="margin-top:12px"><input class="input" readonly value="' + esc(linkDaftar()) + '" style="flex:1;min-width:220px" aria-label="Tautan pendaftaran"><button class="btn btn-sm" id="mulai-salin">' + ic('copy') + 'Salin tautan daftar</button><a class="btn btn-sm" href="assets/panduan/Panduan-Benteng-Spirit-Run.pdf" download target="_blank" rel="noopener">' + ic('down') + 'Panduan PDF</a></div></div>';
+      '<div class="toolbar" style="margin-top:12px"><input class="input" readonly value="' + esc(linkDaftar()) + '" style="flex:1;min-width:220px" aria-label="Tautan pendaftaran"><button class="btn btn-sm" id="mulai-salin">' + ic('copy') + 'Salin tautan daftar</button><a class="btn btn-sm" href="assets/panduan/Panduan-Podia.pdf" download target="_blank" rel="noopener">' + ic('down') + 'Panduan PDF</a></div></div>';
   }
   function bannerAman() {
     const a = S.aman; if (!a || BSR.demo) return '';
@@ -1092,9 +1092,9 @@
       ['Hari lomba'], ['nomor', 'Nomor Dada', 'hash'], ['seri', 'Seri & Waktu', 'timer'], ['podium', 'Podium Juara', 'trophy'],
       ['Sistem'], ['form', 'Google Form', 'form'], ['pengaturan', 'Pengaturan', 'gear'],
     ];
-    $('#side').innerHTML = '<div class="brand"><div class="brand-mark">' + ic('relay') + '</div><div><b id="acara-nama">Benteng Spirit Run</b><span>Panel panitia</span></div></div>' +
+    $('#side').innerHTML = '<div class="brand"><div class="brand-mark brand-podia"><img src="assets/brand/podia-simbol.png" alt="Podia"></div><div><b id="acara-nama">Lomba</b><span>Panel panitia · Podia</span></div></div>' +
       nav.map(n => n.length === 1 ? '<div class="nav-group">' + n[0] + '</div>' : '<a class="nav-link" href="#' + n[0] + '" data-page="' + n[0] + '">' + ic(n[2]) + n[1] + (n[3] || '') + '</a>').join('') +
-      '<div class="side-foot"><a class="nav-link" href="assets/panduan/Panduan-Benteng-Spirit-Run.pdf" download target="_blank" rel="noopener">' + ic('down') + 'Panduan lengkap (PDF)</a><button class="nav-link" id="muat-ulang">' + ic('refresh') + 'Muat ulang data</button><button class="nav-link" id="tema-side">' + ic('moon') + 'Tema terang/gelap</button><button class="nav-link" id="keluar">' + ic('out') + 'Keluar</button></div>';
+      '<div class="side-foot"><a class="nav-link" href="assets/panduan/Panduan-Podia.pdf" download target="_blank" rel="noopener">' + ic('down') + 'Panduan lengkap (PDF)</a><button class="nav-link" id="muat-ulang">' + ic('refresh') + 'Muat ulang data</button><button class="nav-link" id="tema-side">' + ic('moon') + 'Tema terang/gelap</button><button class="nav-link" id="keluar">' + ic('out') + 'Keluar</button></div>';
     $('#burger').innerHTML = ic('menu');
     $('#burger').onclick = () => { $('#side').classList.add('open'); $('#scrim').classList.add('show'); };
     $('#scrim').onclick = () => { $('#side').classList.remove('open'); $('#scrim').classList.remove('show'); };

@@ -2,21 +2,21 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<script>if(location.hostname==="maswahid05.github.io")location.replace("https://benteng-spirit-run.vercel.app"+location.pathname.replace(/^\/benteng-spirit-run/,"")+location.search+location.hash)</script>
+<script>if(/^(maswahid05\.github\.io|benteng-spirit-run\.vercel\.app)$/.test(location.hostname))location.replace("https://podia-lomba.vercel.app"+location.pathname.replace(/^\/benteng-spirit-run/,"")+location.search+location.hash)</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Super Admin — Benteng Spirit Run</title>
+<title>Super Admin — Podia</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0A0C10">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23FFD23F'/%3E%3Cpath d='M7 22h4l3-9 4 11 3-7h4' fill='none' stroke='%230A0C10' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="assets/brand/favicon-64.png"><link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;500;600;700;800&family=Barlow+Semi+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=11">
+<link rel="stylesheet" href="assets/app.css?v=16">
 <style>
   body{background:var(--bg)}
   .top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
   .top .in{max-width:1080px;margin:auto;padding:12px 16px;display:flex;align-items:center;gap:12px}
   .top .lg{display:flex;align-items:center;gap:10px;font-family:var(--font-judul);text-transform:uppercase;letter-spacing:.03em;color:var(--text);text-decoration:none;font-size:1.05rem}
-  .top .lg span{width:34px;height:34px;border-radius:8px;background:#FFD23F;display:grid;place-items:center;transform:skewX(-6deg)}
+  .top .lg img{display:block;height:34px;width:auto}img.lg-lt{display:none!important}:root[data-theme="light"] img.lg-lt{display:block!important}:root[data-theme="light"] img.lg-dk{display:none!important}.top .lg span{width:34px;height:34px;border-radius:8px;background:#FFD23F;display:grid;place-items:center;transform:skewX(-6deg)}
   .top .lg svg{width:20px;height:20px;color:#0A0C10}
   .top .grow{flex:1}
   .wrapS{max-width:1080px;margin:auto;padding:24px 16px 80px}
@@ -54,7 +54,7 @@
 </head>
 <body>
 <header class="top"><div class="in">
-  <a class="lg" href="index.html"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17h3l3-7 4 9 3-6h3"/></svg></span>Super Admin</a>
+  <a class="lg" href="index.html" aria-label="Podia — Super Admin"><img class="lg-dk" src="assets/brand/podia-logo-putih.png" alt="Podia — Sistem Perlombaan" height="34"><img class="lg-lt" src="assets/brand/podia-logo.png" alt="Podia — Sistem Perlombaan" height="34"><span style="background:none;width:auto;transform:none;font-size:.85rem;color:var(--muted)">Super Admin</span></a>
   <span class="grow"></span>
   <a class="btn btn-sm" href="login.html">Lomba saya (PIN)</a>
   <button class="btn btn-sm btn-ghost" id="keluar">Keluar</button>
@@ -64,8 +64,8 @@
 <div id="toasts" class="toasts" aria-live="polite"></div>
 
 <script src="assets/config.js?v=11"></script>
-<script src="assets/api.js?v=15"></script>
-<script src="assets/akun.js?v=15"></script>
+<script src="assets/api.js?v=16"></script>
+<script src="assets/akun.js?v=16"></script>
 <script>
 (function () {
   try { const t = localStorage.getItem('bsr_tema'); if (t) document.documentElement.dataset.theme = t; } catch (e) { }
@@ -119,7 +119,7 @@
       '<div class="toolbar"><input class="input" id="templat" placeholder="https://docs.google.com/spreadsheets/d/…" style="flex:1;min-width:200px"><button class="btn btn-sm" type="button" id="simpan-templat">Simpan</button></div>' +
       '<hr style="border:0;border-top:1px solid var(--line);margin:14px 0"><div class="toolbar"><button class="btn btn-sm" type="button" id="sinkron">Sinkronkan masa aktif ke semua mesin</button></div><p class="hint">Tekan sekali setelah pembaruan ini, agar mesin pembeli lama ikut membaca masa aktif. Selanjutnya otomatis setiap kali Anda menyimpan.</p></div>' +
       '<details class="cardS guide"><summary><b>Cara menyiapkan mesin lomba untuk pembeli (±5 menit)</b></summary><ol>' +
-      '<li><b>Sekali saja:</b> buat <b>spreadsheet baru yang benar-benar kosong</b> (sheets.new), beri nama "Templat Benteng Spirit Run", buka <b>Ekstensi › Apps Script</b>, tempel seluruh <code>Code.gs</code> terbaru lalu Simpan. Tidak perlu tab atau Google Form apa pun — semuanya dibuat otomatis di salinan pembeli oleh menu "Siapkan untuk lomba baru". Lalu bagikan sebagai <b>siapa saja yang memiliki link › Pelihat</b>, lalu simpan link-nya di kartu "Templat lomba kosong".</li>' +
+      '<li><b>Sekali saja:</b> buat <b>spreadsheet baru yang benar-benar kosong</b> (sheets.new), beri nama "Templat Podia", buka <b>Ekstensi › Apps Script</b>, tempel seluruh <code>Code.gs</code> terbaru lalu Simpan. Tidak perlu tab atau Google Form apa pun — semuanya dibuat otomatis di salinan pembeli oleh menu "Siapkan untuk lomba baru". Lalu bagikan sebagai <b>siapa saja yang memiliki link › Pelihat</b>, lalu simpan link-nya di kartu "Templat lomba kosong".</li>' +
       '<li>Untuk tiap pembeli: cukup isi <b>email</b> + masa aktif, Simpan, lalu <b>Kirim info ke WhatsApp</b>. Pembeli masuk dengan Google dan mengikuti panduan 5 langkah: nama lomba → buat salinan → menu Siapkan + kode → deploy → tempel URL.</li>' +
       '<li>Bila pembeli kesulitan, tombol <b>Bantu pasang</b> di kartunya berisi langkah yang sama untuk Anda kerjakan.</li>' +
       '<li>Menu "Siapkan" menolak spreadsheet yang masih berisi data pendaftar, menghapus PIN lama, dan mengikat mesin ke kode lomba. Mesin lalu menutup panel & pendaftaran sendiri saat masa aktif habis atau akun dinonaktifkan (paling lambat 10 menit).</li>' +
@@ -200,7 +200,7 @@
     const salin = t ? '<a class="btn btn-sm btn-brand" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/' + t + '/copy">Buat salinan templat</a>' : '<span class="hint">Isi dulu link di kartu "Templat lomba kosong".</span>';
     return '<div class="setup" id="setup-' + idAman(a.email) + '" hidden><p class="hint" style="margin:0">Untuk membantu pembeli yang kesulitan. Biasanya pembeli melakukannya sendiri dari halaman masuk.</p><ol>' +
       '<li><b>Buat salinan templat</b> dan beri nama <i>' + esc(a.nama || a.lomba) + '</i>.<div class="toolbar">' + salin + '</div></li>' +
-      '<li>Di salinan, muat ulang halaman lalu buka menu <b>Benteng Spirit Run › Siapkan untuk lomba baru…</b> (izinkan akses bila diminta) dan tempel kode ini:<div class="toolbar"><code>' + esc(a.lomba) + '</code><button class="btn btn-sm" type="button" data-act="kode" data-email="' + esc(a.email) + '">Salin kode</button></div></li>' +
+      '<li>Di salinan, muat ulang halaman lalu buka menu <b>Podia › Siapkan untuk lomba baru…</b> (izinkan akses bila diminta) dan tempel kode ini:<div class="toolbar"><code>' + esc(a.lomba) + '</code><button class="btn btn-sm" type="button" data-act="kode" data-email="' + esc(a.email) + '">Salin kode</button></div></li>' +
       '<li><b>Ekstensi › Apps Script › Terapkan › Deployment baru › Aplikasi web</b>: jalankan sebagai <b>Saya</b>, akses <b>Siapa saja</b>. Salin URL <code>/exec</code>.</li>' +
       '<li>Tempel URL di sini:<div class="toolbar"><input class="input" id="url-' + idAman(a.email) + '" placeholder="https://script.google.com/macros/s/…/exec" value="' + esc(a.api || '') + '" style="flex:1;min-width:200px"><button class="btn btn-sm btn-brand" type="button" data-act="url" data-email="' + esc(a.email) + '">Simpan &amp; cek</button></div></li>' +
       '</ol></div>';
@@ -229,10 +229,10 @@
   }
   function waInfo(a) {
     const no = String(a.kontak || '').replace(/\D/g, '').replace(/^0/, '62');
-    const msg = (a.api ? 'Halo, akun admin lomba *' + (a.nama || a.lomba) + '* di Sistem Perlombaan Benteng Spirit Run sudah aktif.' +
+    const msg = (a.api ? 'Halo, akun admin lomba *' + (a.nama || a.lomba) + '* di Podia (Sistem Perlombaan) sudah aktif.' +
       '\n\n1. Masuk panel: ' + base + 'login.html\n   Tekan "Masuk dengan Google" dengan email ' + a.email + ', lalu buat PIN panitia (min. 6 karakter, jangan angka berurutan).' +
       '\n2. Tautan pendaftaran atlet: ' + base + 'daftar.html?lomba=' + a.lomba
-      : 'Halo, terima kasih sudah membeli Sistem Perlombaan Benteng Spirit Run. Akun Anda sudah aktif.' +
+      : 'Halo, terima kasih sudah memakai Podia (Sistem Perlombaan Atletik). Akun Anda sudah aktif.' +
       '\n\n1. Buka ' + base + 'login.html dari laptop/komputer.\n2. Tekan "Masuk dengan Google" dengan email ' + a.email + '.\n3. Ikuti panduan pemasangan di layar (±10 menit): isi nama lomba, buat salinan spreadsheet, lalu hubungkan.' +
       '\n\nSemua data lomba tersimpan di Google Drive Anda sendiri. Bila kesulitan, balas pesan ini.') +
       (a.sampai ? '\n\nMasa aktif sampai ' + tgl(a.sampai) + '.' : '') + '\n\nTerima kasih!';

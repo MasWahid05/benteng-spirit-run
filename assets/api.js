@@ -60,8 +60,8 @@
 
   function buatDemo() {
     const set = {
-      nama_acara: 'BENTENG SPIRIT RUN 2026', penyelenggara: 'Pengurus Cabang PASI Kota Tangerang',
-      tanggal: 'Sabtu, 12 Desember 2026', lokasi: 'Lapangan Ahmad Yani, Kota Tangerang', ketua_panitia: '', referee: '',
+      nama_acara: 'KEJUARAAN ATLETIK PELAJAR 2026', penyelenggara: 'Panitia Lomba (contoh)',
+      tanggal: 'Sabtu, 12 Desember 2026', lokasi: 'Stadion Atletik Contoh', ketua_panitia: '', referee: '',
       biaya: 160000, info_bayar: 'Transfer ke rekening panitia (contoh — isi di Pengaturan).', pendaftaran_buka: true,
       lintasan_penyisihan: 6, lintasan_final: 8, tim_estafet_per_seri: 4,
       sheet_pendaftaran: ['Form Responses 1'], sheet_estafet_form: [],
@@ -107,7 +107,7 @@
         est.push({ id: Math.random().toString(36).slice(2, 10), kategori: kat, klub: kl, tim: kl + (i ? ' ' + String.fromCharCode(65 + i) : ''), pelari: [p[0], p[1], p[2], p[3], i % 2 ? p[4] : ''], pelatih: 'Coach ' + pick(DEPAN_A), wa: '0812' + Math.floor(1e7 + rnd() * 8e7), dada: ['', '', '', '', ''], valid: rnd() < 0.85, sumber: 'Demo', ts: '' });
       }
     });
-    return { set, reg, est, seri: [], form: { terhubung: [{ sheet: 'Form Responses 1', judul: 'Pendaftaran Benteng Spirit Run 2026 (contoh)', editUrl: '#', publikUrl: '#', buka: true, id: 'demo' }] } };
+    return { set, reg, est, seri: [], form: { terhubung: [{ sheet: 'Form Responses 1', judul: 'Pendaftaran Kejuaraan Atletik Pelajar 2026 (contoh)', editUrl: '#', publikUrl: '#', buka: true, id: 'demo' }] } };
   }
 
   let D = null;

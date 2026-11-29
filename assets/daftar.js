@@ -164,10 +164,10 @@
     else BSR.demo = false;
     try { INFO = await BSR.call('info'); }
     catch (e) { $('#panel').innerHTML = '<div class="done"><h2>Halaman belum siap</h2><p class="muted">' + esc(e.message) + '</p></div>'; return; }
-    const nm = String(INFO.nama_acara || 'BENTENG SPIRIT RUN');
+    const nm = String(INFO.nama_acara || 'PENDAFTARAN LOMBA');
     const i = nm.lastIndexOf(' ');
     $('#h-nama').innerHTML = i > 0 ? esc(nm.slice(0, i)) + ' <span>' + esc(nm.slice(i + 1)) + '</span>' : esc(nm);
-    $('#h-org').textContent = INFO.penyelenggara;
+    $('#h-org').textContent = INFO.penyelenggara || 'Pendaftaran online';
     document.title = 'Pendaftaran ' + nm;
     $('#facts').innerHTML = [['Tanggal', INFO.tanggal], ['Lokasi', INFO.lokasi], ['Biaya', rp(INFO.biaya) + ' / kategori']].filter(x => x[1]).map(x => '<div><span>' + x[0] + '</span><b>' + esc(x[1]) + '</b></div>').join('');
     $$('.tabs button').forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); });

@@ -132,7 +132,7 @@
     let r;
     try { r = await fetch(api, { redirect: 'follow' }); } catch (e) { throw new Error('Mesin tidak terjangkau. Periksa URL /exec dan akses "Siapa saja".'); }
     let j; try { j = await r.json(); } catch (e) { throw new Error('Jawaban mesin tidak terbaca. Pastikan deployment aksesnya "Siapa saja".'); }
-    if (!j || j.app !== 'BSR') throw new Error('URL ini bukan mesin Benteng Spirit Run.');
+    if (!j || j.app !== 'BSR') throw new Error('URL ini bukan mesin Podia.');
     return j;
   };
 

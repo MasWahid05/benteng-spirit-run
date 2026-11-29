@@ -2,16 +2,16 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<script>if(location.hostname==="maswahid05.github.io")location.replace("https://benteng-spirit-run.vercel.app"+location.pathname.replace(/^\/benteng-spirit-run/,"")+location.search+location.hash)</script>
+<script>if(/^(maswahid05\.github\.io|benteng-spirit-run\.vercel\.app)$/.test(location.hostname))location.replace("https://podia-lomba.vercel.app"+location.pathname.replace(/^\/benteng-spirit-run/,"")+location.search+location.hash)</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Masuk Panitia — Benteng Spirit Run</title>
-<meta name="description" content="Masuk ke panel panitia Sistem Perlombaan Atletik Benteng Spirit Run — PASI Kota Tangerang.">
+<title>Masuk Panitia — Podia</title>
+<meta name="description" content="Masuk ke panel panitia Podia — Sistem Perlombaan Atletik.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0A0C10">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23FFD23F'/%3E%3Cpath d='M7 22h4l3-9 4 11 3-7h4' fill='none' stroke='%230A0C10' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="assets/brand/favicon-64.png"><link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;500;600;700;800&family=Barlow+Semi+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=10">
+<link rel="stylesheet" href="assets/app.css?v=16">
 <style>
   body{background:var(--bg)}
   .wrapL{min-height:100dvh;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
@@ -21,7 +21,7 @@
   .art .lg{display:flex;align-items:center;gap:12px;font-weight:800}
   .art .lg span{width:44px;height:44px;border-radius:10px;background:#FFD23F;display:grid;place-items:center;transform:skewX(-6deg)}
   .art .lg svg{width:24px;height:24px;color:#0A0C10}
-  .art .lg{font-family:var(--font-judul);font-weight:400;text-transform:uppercase;letter-spacing:.03em;font-size:1.2rem}
+  .art .lg img{display:block;height:46px;width:auto}.art .lg{font-family:var(--font-judul);font-weight:400;text-transform:uppercase;letter-spacing:.03em;font-size:1.2rem}
   .art h1{color:#fff;font-family:var(--font-judul);font-weight:400;text-transform:uppercase;font-size:clamp(2.6rem,4.4vw + .6rem,4.6rem);line-height:.98;margin:0 0 14px;max-width:12ch}
   .art h1 em{font-style:normal;color:#FFD23F}
   .art p{color:rgb(255 255 255/.82);max-width:44ch;margin:0}
@@ -67,17 +67,17 @@
 <body>
 <div class="wrapL">
   <aside class="art" aria-label="Tentang sistem">
-    <a class="lg" href="index.html" style="color:#fff;text-decoration:none"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17h3l3-7 4 9 3-6h3"/></svg></span>Benteng Spirit Run</a>
+    <a class="lg" href="index.html" aria-label="Podia — Sistem Perlombaan"><img src="assets/brand/podia-logo-putih.png" alt="Podia — Sistem Perlombaan" height="46"></a>
     <div>
       <h1>Satu panel untuk <em>seluruh lomba.</em></h1>
       <p>Pendaftaran, validasi bayar, nomor dada, seri, catatan waktu, sampai podium — tersambung langsung ke Google Spreadsheet panitia.</p>
       <ul class="pts">
         <li><b>1</b>Validasi pembayaran sekali klik, nomor dada keluar otomatis</li>
         <li><b>2</b>Seri 6 lintasan, final 8 terbaik, podium & klasemen medali</li>
-        <li><b>3</b>Ekspor Excel & PDF berkop PASI, siap cetak</li>
+        <li><b>3</b>Ekspor Excel & PDF berkop lomba Anda, siap cetak</li>
       </ul>
     </div>
-    <div class="foot-art">Pengurus Cabang PASI Kota Tangerang</div>
+    <div class="foot-art">Podia · Sistem Perlombaan</div>
   </aside>
 
   <main class="formside">
@@ -104,7 +104,7 @@
       <details id="adv"><summary>Pengaturan koneksi (untuk admin)</summary>
         <label class="field" style="margin-top:10px"><span>Alamat mesin Apps Script (URL /exec)</span><input class="input" id="api" placeholder="https://script.google.com/macros/s/…/exec"></label>
         <div class="toolbar"><button class="btn btn-sm" id="simpan-api" type="button">Simpan di perangkat ini</button><button class="btn btn-sm btn-ghost" id="reset-api" type="button">Pakai bawaan</button></div>
-        <p class="small muted" style="margin:10px 0 0">Lupa PIN? Hubungi admin Benteng Spirit Run untuk mengatur ulang.</p>
+        <p class="small muted" style="margin:10px 0 0">Lupa PIN? Hubungi admin Podia untuk mengatur ulang.</p>
       </details>
     </div>
   </main>
@@ -112,8 +112,8 @@
 <div id="loading" class="loading hidden" role="alert"><div style="text-align:center"><div class="spinner" style="margin:auto"></div><p id="loading-msg">Memeriksa PIN…</p></div></div>
 
 <script src="assets/config.js?v=11"></script>
-<script src="assets/api.js?v=15"></script>
-<script src="assets/akun.js?v=15"></script>
+<script src="assets/api.js?v=16"></script>
+<script src="assets/akun.js?v=16"></script>
 <script>
 (function () {
   const $ = s => document.querySelector(s);
@@ -173,7 +173,7 @@
         h += '<p class="small muted" style="margin:0">Masukkan PIN panitia lomba Anda di bawah. Tautan pendaftaran atlet: <a href="daftar.html?lomba=' + encodeURIComponent(a.lomba) + '">daftar.html?lomba=' + esc(a.lomba) + '</a></p>';
         $('#sep-pin').textContent = 'PIN panitia ' + (a.nama || 'lomba Anda');
         if (help) help.textContent = 'Pertama kali masuk? PIN yang Anda ketik (min. 6 karakter) akan menjadi PIN panitia lomba Anda.';
-        h += '<span class="small"><a href="login.html?atur=1">Ubah nama lomba / alamat mesin</a> · <a href="assets/panduan/Panduan-Benteng-Spirit-Run.pdf" download target="_blank" rel="noopener">Unduh panduan PDF</a></span>';
+        h += '<span class="small"><a href="login.html?atur=1">Ubah nama lomba / alamat mesin</a> · <a href="assets/panduan/Panduan-Podia.pdf" download target="_blank" rel="noopener">Unduh panduan PDF</a></span>';
         $('#pin').focus();
       }
     } else {
@@ -190,11 +190,11 @@
     const W = $('#wiz');
     const C = window.BSR_CONFIG || {};
     const wa = t => 'https://wa.me/' + (C.waAdmin || '') + '?text=' + encodeURIComponent(t);
-    const bantu = wa('Halo Kak Wahid, saya butuh bantuan memasang Sistem Perlombaan Benteng Spirit Run.\n\nEmail: ' + (u.email || '') + '\nNama lomba: ' + (a.nama || '-') + '\nKendala di langkah: ');
+    const bantu = wa('Halo Kak Wahid, saya butuh bantuan memasang Podia (Sistem Perlombaan).\n\nEmail: ' + (u.email || '') + '\nNama lomba: ' + (a.nama || '-') + '\nKendala di langkah: ');
     const templat = await BSR.Akun.templat().catch(() => '');
     const idT = (String(templat).match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]{20,})/) || [])[1];
     const step1 = !!a.lomba, step5 = !!(a.lomba && a.api);
-    W.innerHTML = '<div class="wiz"><p class="small" style="margin:0"><b>Pasang sistem lomba Anda (±10 menit).</b> Semua data lomba tersimpan di Google Drive Anda sendiri. Ikuti langkah berikut dari laptop/komputer.</p><a class="btn btn-sm" href="assets/panduan/Panduan-Benteng-Spirit-Run.pdf" download target="_blank" rel="noopener" style="justify-self:start">⬇ Unduh panduan bergambar (PDF, 18 hal.)</a><ol>' +
+    W.innerHTML = '<div class="wiz"><p class="small" style="margin:0"><b>Pasang sistem lomba Anda (±10 menit).</b> Semua data lomba tersimpan di Google Drive Anda sendiri. Ikuti langkah berikut dari laptop/komputer.</p><a class="btn btn-sm" href="assets/panduan/Panduan-Podia.pdf" download target="_blank" rel="noopener" style="justify-self:start">⬇ Unduh panduan bergambar (PDF, 18 hal.)</a><ol>' +
       '<li class="' + (step1 ? 'done' : '') + '"><b class="t">Nama lomba</b>Nama ini tampil di halaman pendaftaran atlet. Kode dipakai di tautan pendaftaran.' +
         '<label class="field"><span>Nama lomba</span><input class="input" id="w-nama" maxlength="100" placeholder="Contoh: Cikokol Fun Run 2027" value="' + esc(a.nama || '') + '"></label>' +
         '<label class="field"><span>Kode lomba (huruf kecil & tanda -)</span><input class="input" id="w-kode" maxlength="40" placeholder="cikokol-fun-run-2027" value="' + esc(a.lomba || '') + '"></label>' +
@@ -204,8 +204,8 @@
         '<div class="toolbar">' + (idT ? '<a class="btn btn-brand btn-sm" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/' + idT + '/copy">Buat salinan</a>' : '<span class="small err">Templat belum tersedia — hubungi admin.</span>') + '</div>' +
         '<ul class="small muted"><li>Tekan <b>Buat salinan</b>, beri nama lomba Anda.</li><li>Biarkan spreadsheet itu tetap terbuka untuk langkah berikutnya.</li></ul></li>' +
       '<li class="' + (step1 ? '' : 'lock') + '"><b class="t">Ikat spreadsheet ke lomba Anda</b>' +
-        '<ul class="small"><li>Di spreadsheet salinan, tunggu beberapa detik sampai muncul menu <b>Benteng Spirit Run</b> di bagian atas (muat ulang halaman bila belum ada).</li>' +
-        '<li>Pilih <b>Benteng Spirit Run › Siapkan untuk lomba baru…</b></li>' +
+        '<ul class="small"><li>Di spreadsheet salinan, tunggu beberapa detik sampai muncul menu <b>Podia</b> di bagian atas (muat ulang halaman bila belum ada).</li>' +
+        '<li>Pilih <b>Podia › Siapkan untuk lomba baru…</b></li>' +
         '<li>Google meminta izin: pilih akun Anda → <b>Lanjutan</b> → <b>Buka … (tidak aman)</b> → <b>Izinkan</b>. Ini wajar: skrip berjalan di akun Anda sendiri, bukan aplikasi pihak lain.</li>' +
         '<li>Ulangi menu yang sama, lalu tempel kode ini. Sistem otomatis membuat <b>Google Form pendaftaran perorangan & estafet</b>, tab jawabannya, dan tab <b>PANDUAN</b> berisi semua tautan (±1 menit, tunggu sampai muncul pesan "Siap").</li></ul>' +
         '<div class="toolbar"><code id="w-kode-tampil">' + esc(a.lomba || '—') + '</code><button class="btn btn-sm" type="button" id="w-salin">Salin kode</button></div></li>' +

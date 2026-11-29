@@ -18,7 +18,7 @@
   async function siap(jenis) { for (const s of LIB[jenis]) await script(s); }
 
   const HIJAU = '1B1F27', HIJAU_RGB = [27, 31, 39], KUNING_RGB = [255, 210, 63], TARTAN_RGB = [196, 70, 42];
-  const info = () => (window.BSR_INFO ? window.BSR_INFO() : { acara: 'BENTENG SPIRIT RUN 2026', penyelenggara: 'Pengurus Cabang PASI Kota Tangerang', tanggal: '', lokasi: '', ketua: '', referee: '' });
+  const info = () => (window.BSR_INFO ? window.BSR_INFO() : { acara: 'LOMBA ATLETIK', penyelenggara: 'Pengurus Cabang PASI Kota Tangerang', tanggal: '', lokasi: '', ketua: '', referee: '' });
   const stamp = () => {
     const d = new Date();
     return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) + ' ' + d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });

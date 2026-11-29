@@ -2,21 +2,21 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<script>if(location.hostname==="maswahid05.github.io")location.replace("https://benteng-spirit-run.vercel.app"+location.pathname.replace(/^\/benteng-spirit-run/,"")+location.search+location.hash)</script>
+<script>if(/^(maswahid05\.github\.io|benteng-spirit-run\.vercel\.app)$/.test(location.hostname))location.replace("https://podia-lomba.vercel.app"+location.pathname.replace(/^\/benteng-spirit-run/,"")+location.search+location.hash)</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pakai Sistem untuk Lomba Anda — Benteng Spirit Run</title>
-<meta name="description" content="Sewa Sistem Perlombaan Atletik Benteng Spirit Run untuk lomba Anda: panel panitia sendiri, pendaftaran online, nomor dada, seri, waktu, dan podium.">
+<title>Pakai Podia untuk Lomba Anda — Sistem Perlombaan Atletik</title>
+<meta name="description" content="Pakai Podia, Sistem Perlombaan Atletik, untuk lomba Anda: panel panitia sendiri, pendaftaran online, nomor dada, seri, waktu, dan podium.">
 <meta name="theme-color" content="#0A0C10">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23FFD23F'/%3E%3Cpath d='M7 22h4l3-9 4 11 3-7h4' fill='none' stroke='%230A0C10' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="assets/brand/favicon-64.png"><link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;500;600;700;800&family=Barlow+Semi+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=11">
+<link rel="stylesheet" href="assets/app.css?v=16">
 <style>
   body{background:var(--bg)}
   .hero-b{background:radial-gradient(600px 300px at 80% 0,rgb(255 210 63/.18),transparent 70%),linear-gradient(170deg,#141820 0%,#07090C 80%);color:#fff;padding:28px 16px 40px}
   .hero-b .in,.main-b{max-width:980px;margin:auto}
   .hero-b a.lg{display:inline-flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-family:var(--font-judul);text-transform:uppercase;letter-spacing:.03em}
-  .hero-b a.lg span{width:34px;height:34px;border-radius:8px;background:#FFD23F;display:grid;place-items:center;transform:skewX(-6deg)}
+  .hero-b a.lg img{display:block;height:40px;width:auto}.hero-b a.lg span{width:34px;height:34px;border-radius:8px;background:#FFD23F;display:grid;place-items:center;transform:skewX(-6deg)}
   .hero-b a.lg svg{width:20px;height:20px;color:#0A0C10}
   .hero-b h1{color:#fff;font-family:var(--font-judul);font-weight:400;text-transform:uppercase;font-size:clamp(2.2rem,4vw + .6rem,3.8rem);line-height:1;margin:26px 0 10px;max-width:16ch}
   .hero-b h1 em{font-style:normal;color:#FFD23F}
@@ -38,7 +38,7 @@
 </head>
 <body>
 <header class="hero-b"><div class="in">
-  <a class="lg" href="index.html"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17h3l3-7 4 9 3-6h3"/></svg></span>Benteng Spirit Run</a>
+  <a class="lg" href="index.html" aria-label="Podia — Sistem Perlombaan"><img src="assets/brand/podia-logo-putih.png" alt="Podia — Sistem Perlombaan" height="40"></a>
   <h1 id="judul">Pakai sistem ini untuk <em>lomba Anda.</em></h1>
   <p id="sub">Anda mendapat panel panitia sendiri dengan spreadsheet lomba terpisah: pendaftaran online, validasi bayar, nomor dada, seri, catatan waktu, sampai podium.</p>
   <span class="harga" id="harga" hidden></span>
@@ -94,7 +94,7 @@
     const d = { nama: $('#nama').value.trim(), email: $('#email').value.trim().toLowerCase(), lomba: $('#lomba').value.trim(), tgl: $('#tgl').value, cat: $('#cat').value.trim() };
     try { localStorage.setItem('bsr_beli', JSON.stringify({ nama: d.nama, email: d.email, lomba: d.lomba, tgl: d.tgl })); } catch (x) { }
     const tg = d.tgl ? new Date(d.tgl + 'T00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '-';
-    const msg = 'Halo Kak Wahid, saya ' + (sudah || C.lynk ? 'sudah membayar' : 'ingin memakai') + ' Sistem Perlombaan Benteng Spirit Run' + (sudah || C.lynk ? ' lewat Lynk.id' : '') + '.' +
+    const msg = 'Halo Kak Wahid, saya ' + (sudah || C.lynk ? 'sudah membayar' : 'ingin memakai') + ' Podia (Sistem Perlombaan Atletik)' + (sudah || C.lynk ? ' lewat Lynk.id' : '') + '.' +
       '\n\nNama: ' + d.nama + '\nEmail Google: ' + d.email + '\nNama lomba: ' + d.lomba + '\nTanggal lomba: ' + tg + (d.cat ? '\nCatatan: ' + d.cat : '') +
       '\n\nMohon akun admin lomba saya diaktifkan. Bukti pembayaran saya lampirkan. Terima kasih.';
     location.href = 'https://wa.me/' + C.waAdmin + '?text=' + encodeURIComponent(msg);

@@ -1,4 +1,4 @@
-# Sistem Perlombaan Atletik — Benteng Spirit Run
+# Podia — Sistem Perlombaan Atletik
 
 Web panitia + halaman pendaftaran yang tersambung langsung ke Google Spreadsheet lomba.
 

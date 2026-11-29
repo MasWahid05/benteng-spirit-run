@@ -2,15 +2,15 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<script>if(location.hostname==="maswahid05.github.io")location.replace("https://benteng-spirit-run.vercel.app"+location.pathname.replace(/^\/benteng-spirit-run/,"")+location.search+location.hash)</script>
+<script>if(/^(maswahid05\.github\.io|benteng-spirit-run\.vercel\.app)$/.test(location.hostname))location.replace("https://podia-lomba.vercel.app"+location.pathname.replace(/^\/benteng-spirit-run/,"")+location.search+location.hash)</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sistem Perlombaan Atletik — Benteng Spirit Run</title>
+<title>Podia — Sistem Perlombaan Atletik</title>
 <meta name="description" content="Kelola lomba atletik dari pendaftaran sampai podium: validasi bayar, nomor dada otomatis, seri & catatan waktu, final, podium, ekspor Excel & PDF berkop — tersambung ke Google Spreadsheet dan Google Form.">
-<meta property="og:title" content="Sistem Perlombaan Atletik — Benteng Spirit Run">
-<meta property="og:description" content="Dari formulir pendaftaran sampai podium juara, dalam satu panel. PASI Kota Tangerang.">
-<meta property="og:image" content="assets/promo/dasbor.jpg">
+<meta property="og:title" content="Podia — Sistem Perlombaan Atletik">
+<meta property="og:description" content="Dari formulir pendaftaran sampai podium juara, dalam satu panel. Podia — Sistem Perlombaan.">
+<meta property="og:image" content="https://podia-lomba.vercel.app/assets/brand/podia-og.jpg">
 <meta name="theme-color" content="#0A0C10">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23FFD23F'/%3E%3Cpath d='M7 22h4l3-9 4 11 3-7h4' fill='none' stroke='%230A0C10' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="assets/brand/favicon-64.png"><link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;500;600;700;800&family=Barlow+Semi+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -60,7 +60,7 @@ section{padding-block:clamp(64px,9vw,112px)}
 .nav .wrap{display:flex;align-items:center;gap:20px;height:70px}
 .logo{display:flex;align-items:center;gap:10px;font-weight:800;text-decoration:none;line-height:1.1}
 .logo span{width:38px;height:38px;border-radius:9px;background:#FFD23F;display:grid;place-items:center;transform:skewX(-6deg);box-shadow:0 0 0 3px rgb(255 210 63/.18);flex:none}
-.logo svg{width:21px;height:21px;color:#0A0C10}
+.logo svg{width:21px;height:21px;color:#0A0C10}.logo img{display:block;height:40px;width:auto}img.lg-lt{display:none!important}:root[data-theme="light"] img.lg-lt{display:block!important}:root[data-theme="light"] img.lg-dk{display:none!important}
 .logo div{font-family:var(--judul);font-weight:400;text-transform:uppercase;letter-spacing:.03em;font-size:1.15rem}
 .logo small{font-family:var(--label)!important;letter-spacing:.12em!important}
 .logo small{display:block;font-size:.7rem;color:var(--muted);font-weight:600}
@@ -199,7 +199,7 @@ footer a:hover{color:var(--brand)}
 <a class="skip" href="#utama">Lewati ke isi</a>
 <header class="nav" id="nav">
   <div class="wrap">
-    <a class="logo" href="#"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17h3l3-7 4 9 3-6h3"/></svg></span><div>Benteng Spirit Run<small>Sistem Perlombaan Atletik</small></div></a>
+    <a class="logo" href="#" aria-label="Podia — Sistem Perlombaan"><img class="lg-dk" src="assets/brand/podia-logo-putih.png" alt="Podia — Sistem Perlombaan" height="40"><img class="lg-lt" src="assets/brand/podia-logo.png" alt="Podia — Sistem Perlombaan" height="40"></a>
     <ul class="menu" id="menu">
       <li><a href="#fitur">Fitur</a></li>
       <li><a href="#cara">Cara kerja</a></li>
@@ -216,7 +216,7 @@ footer a:hover{color:var(--brand)}
 <section class="hero">
   <div class="wrap">
     <div class="reveal">
-      <span class="eyebrow">PASI Kota Tangerang</span>
+      <span class="eyebrow">Podia · Sistem Perlombaan Atletik</span>
       <h1>Dari formulir pendaftaran sampai <em>podium juara</em>, dalam satu panel.</h1>
       <p class="lead">Sistem perlombaan atletik yang tersambung langsung ke Google Spreadsheet dan Google Form panitia. Validasi bayar, nomor dada, seri, catatan waktu, final, dan podium — semua rapi, semua bisa diekspor.</p>
       <div class="cta">
@@ -255,7 +255,7 @@ footer a:hover{color:var(--brand)}
 
 <section id="fitur">
   <div class="wrap">
-    <div class="center reveal"><span class="eyebrow">Fitur lengkap</span><h2>Semua yang dibutuhkan panitia lomba lari.</h2><p class="lead">Dirancang dari spreadsheet panitia Benteng Spirit Run, jadi alurnya sudah sesuai kebiasaan di lapangan.</p></div>
+    <div class="center reveal"><span class="eyebrow">Fitur lengkap</span><h2>Semua yang dibutuhkan panitia lomba lari.</h2><p class="lead">Dirancang dari spreadsheet panitia lomba Benteng Spirit Run 2026, jadi alurnya sudah sesuai kebiasaan di lapangan.</p></div>
     <div class="grid">
       <article class="card reveal"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></div><h3>Validasi pembayaran</h3><p>Lihat bukti transfer, centang valid satu per satu atau puluhan sekaligus. Tersimpan langsung ke spreadsheet.</p></article>
       <article class="card reveal"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></svg></div><h3>Nomor dada otomatis</h3><p>Tiga digit (001) sesuai rentang & warna kategori. Atlet multi-kategori tetap satu nomor. Cetak PDF siap potong A5.</p></article>
@@ -289,7 +289,7 @@ footer a:hover{color:var(--brand)}
 
 <section id="dokumen">
   <div class="wrap">
-    <div class="center reveal"><span class="eyebrow">Ekspor Excel & PDF</span><h2>Dokumen resmi berkop, sekali klik.</h2><p class="lead">Setiap menu punya tombol ekspor. PDF ukuran A4 dengan kop PASI, nomor halaman, dan kolom tanda tangan; Excel dengan judul, filter, dan kolom yang rapi.</p></div>
+    <div class="center reveal"><span class="eyebrow">Ekspor Excel & PDF</span><h2>Dokumen resmi berkop, sekali klik.</h2><p class="lead">Setiap menu punya tombol ekspor. PDF ukuran A4 dengan kop lomba Anda, nomor halaman, dan kolom tanda tangan; Excel dengan judul, filter, dan kolom yang rapi.</p></div>
     <div class="docs">
       <figure class="doc reveal" style="margin:0"><img src="assets/promo/pdf-startlist.jpg" width="662" height="936" alt="Contoh PDF start list per seri" loading="lazy"><div><b>Start list per seri</b><small>Kosong untuk ditulis juri</small></div></figure>
       <figure class="doc reveal" style="margin:0"><img src="assets/promo/pdf-nomordada.jpg" width="662" height="936" alt="Contoh PDF nomor dada berwarna" loading="lazy"><div><b>Nomor dada A5</b><small>Warna sesuai kategori</small></div></figure>
@@ -344,7 +344,7 @@ footer a:hover{color:var(--brand)}
 
 <footer>
   <div class="wrap">
-    <div><b style="color:var(--text)">Benteng Spirit Run</b> — Pengurus Cabang PASI Kota Tangerang<br>Sekretariat Lapangan Ahmad Yani, Kota Tangerang</div>
+    <div><b style="color:var(--text)">Podia</b> — Sistem Perlombaan · dibuat oleh Syaifudin Wahid<br>Teruji di lomba Benteng Spirit Run 2026, PASI Kota Tangerang</div>
     <nav aria-label="Tautan bawah"><a href="beli.html">Pakai untuk lomba Anda</a><a href="daftar.html">Daftar lomba</a><a href="login.html">Masuk panitia</a><a href="panel.html?demo=1">Demo</a><button id="tema" style="border:0;background:none;font:inherit;font-weight:700;color:inherit;cursor:pointer;padding:0">Tema terang/gelap</button></nav>
   </div>
 </footer>

@@ -1,5 +1,5 @@
 /**
- * SISTEM PERLOMBAAN ATLETIK — BENTENG SPIRIT RUN
+ * PODIA — SISTEM PERLOMBAAN ATLETIK
  * Mesin (backend) Google Apps Script untuk web panitia.
  *
  * CARA PASANG (sekali saja):
@@ -8,7 +8,7 @@
  * 3. Pilih fungsi "setupAplikasiWeb" lalu klik Jalankan (izinkan akses yang diminta).
  * 4. PIN panitia: PIN pertama yang diketik di layar masuk web otomatis menjadi PIN panitia
  *    (atau isi PIN_AWAL di bawah sebelum menjalankan setup).
- *    Salinan untuk pembeli: pakai menu spreadsheet "Benteng Spirit Run › Siapkan untuk lomba baru…".
+ *    Salinan untuk pembeli: pakai menu spreadsheet "Podia › Siapkan untuk lomba baru…".
  * 5. Terapkan → Deployment baru → Jenis: Aplikasi web
  *      - Jalankan sebagai: Saya
  *      - Yang memiliki akses: Siapa saja
@@ -19,13 +19,13 @@ const PIN_AWAL = '';  // opsional; kosongkan agar PIN dibuat dari layar masuk we
 const PIN_MIN = 6;    // panjang minimal PIN baru
 
 /* LISENSI (khusus salinan untuk pembeli)
- * Salinan pembeli diikat ke kode lomba lewat menu spreadsheet "Benteng Spirit Run › Siapkan untuk lomba baru".
+ * Salinan pembeli diikat ke kode lomba lewat menu spreadsheet "Podia › Siapkan untuk lomba baru".
  * Mesin lalu memeriksa masa aktif di daftar akun pemilik (Firestore bsr_lomba/{kode}) — tanpa kode = tanpa batas
  * (dipakai untuk lomba milik pemilik sendiri). Kunci web Firebase di bawah memang publik (sama seperti di web). */
 const FB_PROJECT = 'coach-planner-8a3ec';
 const FB_KEY = 'AIzaSyCW1NMcaLLcvfKlJKObPoEzg3JJudhm8LQ';
 const WA_PEMILIK = '0812-1897-0872';
-const WEB_URL = 'https://benteng-spirit-run.vercel.app/';
+const WEB_URL = 'https://podia-lomba.vercel.app/';
 const SHEET_EST_FORM = 'Form Estafet';
 const SHEET_PANDUAN = 'PANDUAN';
 const SHEET_DAFTAR = 'Form Responses 1';
@@ -47,7 +47,7 @@ function doGet() {
   const l = lisensi_(true);
   return json_({ ok: true, app: 'BSR', versi: VERSI, kode: l.kode, lisensi: l, data: publikInfo_() });
 }
-const VERSI = '2026.11.29b';
+const VERSI = '2026.11.29c';
 
 function doPost(e) {
   let out;
@@ -259,14 +259,14 @@ function cekLisensi_() {
     dinonaktifkan: 'Sistem lomba ini sedang dinonaktifkan.',
     'tidak-terdaftar': 'Sistem lomba ini belum/tidak lagi terdaftar aktif.',
   };
-  throw new Error((M[l.alasan] || 'Sistem lomba ini tidak aktif.') + ' Hubungi admin Benteng Spirit Run (WhatsApp ' + WA_PEMILIK + ') untuk memperpanjang.');
+  throw new Error((M[l.alasan] || 'Sistem lomba ini tidak aktif.') + ' Hubungi admin Podia (WhatsApp ' + WA_PEMILIK + ') untuk memperpanjang.');
 }
 
 /* ------------------------------------------------------------------ */
 /*  MENU SPREADSHEET (dipakai pemilik saat menyiapkan salinan pembeli)  */
 /* ------------------------------------------------------------------ */
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('Benteng Spirit Run')
+  SpreadsheetApp.getUi().createMenu('Podia')
     .addItem('Siapkan untuk lomba baru…', 'menuSiapkanLomba')
     .addItem('Cek masa aktif', 'menuCekLisensi')
     .addItem('Buat ulang Google Form yang hilang', 'menuBangunForm')
@@ -296,7 +296,7 @@ function menuSiapkanLomba() {
   const l = lisensi_(true);
   setupAplikasiWeb();
   log_('siapkan', 'Diikat ke kode lomba ' + kode);
-  SpreadsheetApp.getActive().toast('Membuat Google Form pendaftaran & estafet… (±1 menit)', 'Benteng Spirit Run', 60);
+  SpreadsheetApp.getActive().toast('Membuat Google Form pendaftaran & estafet… (±1 menit)', 'Podia', 60);
   let form = '';
   try { bangunLomba_(); form = 'Google Form pendaftaran perorangan & estafet sudah dibuat dan tersambung (lihat tab PANDUAN).\n\n'; }
   catch (e) { form = 'Google Form belum berhasil dibuat (' + e.message + '). Jalankan menu "Buat ulang Google Form" nanti.\n\n'; }
@@ -309,7 +309,7 @@ function menuSiapkanLomba() {
 
 function menuBangunForm() {
   const ui = SpreadsheetApp.getUi();
-  SpreadsheetApp.getActive().toast('Memeriksa Google Form… (±1 menit)', 'Benteng Spirit Run', 60);
+  SpreadsheetApp.getActive().toast('Memeriksa Google Form… (±1 menit)', 'Podia', 60);
   const r = bangunLomba_();
   ui.alert('Google Form', (r.daftar || r.estafet ? 'Form yang hilang sudah dibuat ulang.' : 'Semua form sudah ada.') + ' Tautannya ada di tab PANDUAN.', ui.ButtonSet.OK);
 }
