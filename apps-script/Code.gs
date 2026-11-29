@@ -8,6 +8,7 @@
  * 3. Pilih fungsi "setupAplikasiWeb" lalu klik Jalankan (izinkan akses yang diminta).
  * 4. PIN panitia: PIN pertama yang diketik di layar masuk web otomatis menjadi PIN panitia
  *    (atau isi PIN_AWAL di bawah sebelum menjalankan setup).
+ *    Salinan untuk pembeli: pakai menu spreadsheet "Benteng Spirit Run › Siapkan untuk lomba baru…".
  * 5. Terapkan → Deployment baru → Jenis: Aplikasi web
  *      - Jalankan sebagai: Saya
  *      - Yang memiliki akses: Siapa saja
@@ -15,11 +16,21 @@
  */
 
 const PIN_AWAL = '';  // opsional; kosongkan agar PIN dibuat dari layar masuk web
+const PIN_MIN = 6;    // panjang minimal PIN baru
+
+/* LISENSI (khusus salinan untuk pembeli)
+ * Salinan pembeli diikat ke kode lomba lewat menu spreadsheet "Benteng Spirit Run › Siapkan untuk lomba baru".
+ * Mesin lalu memeriksa masa aktif di daftar akun pemilik (Firestore bsr_lomba/{kode}) — tanpa kode = tanpa batas
+ * (dipakai untuk lomba milik pemilik sendiri). Kunci web Firebase di bawah memang publik (sama seperti di web). */
+const FB_PROJECT = 'coach-planner-8a3ec';
+const FB_KEY = 'AIzaSyCW1NMcaLLcvfKlJKObPoEzg3JJudhm8LQ';
+const WA_PEMILIK = '0812-1897-0872';
 const SHEET_DAFTAR = 'Form Responses 1';
 const SHEET_REF = 'REFERENSI NOMOR DADA';
 const SHEET_ESTAFET_LAMA = 'ESTAFET';
 const SHEET_BAJU = 'DATA BAJU ATLET';
 const APP = { set: 'APP_PENGATURAN', est: 'APP_ESTAFET', seri: 'APP_SERI', log: 'APP_LOG' };
+const KOLOM_LOG = ['Waktu', 'Aksi', 'Keterangan', 'Oleh'];
 const KOLOM_SERI = ['Kategori', 'Jenis Kelamin', 'Babak', 'Seri', 'Lintasan', 'No. Dada', 'Nama', 'Klub', 'Waktu', 'Keterangan'];
 const KOLOM_EST = ['ID', 'Kategori', 'Nama Sekolah / Klub', 'Nama Tim', 'Pelari 1', 'Pelari 2', 'Pelari 3', 'Pelari 4', 'Cadangan',
   'Pelatih / Official', 'No. WA', 'Dada 1', 'Dada 2', 'Dada 3', 'Dada 4', 'Dada Cadangan', 'Validasi', 'Sumber', 'Waktu Daftar'];
@@ -29,8 +40,11 @@ const MIME_BUKTI = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
 /*  PINTU MASUK                                                        */
 /* ------------------------------------------------------------------ */
 function doGet() {
-  return json_({ ok: true, app: 'BSR', data: publikInfo_() });
+  // dipakai juga oleh panel super admin untuk "Cek mesin"
+  const l = lisensi_(true);
+  return json_({ ok: true, app: 'BSR', versi: VERSI, kode: l.kode, lisensi: l, data: publikInfo_() });
 }
+const VERSI = '2026.11.29';
 
 function doPost(e) {
   let out;
@@ -39,9 +53,11 @@ function doPost(e) {
     const aksi = String(req.action || '');
     const data = req.data || {};
     if (PUBLIK[aksi]) {
+      if (aksi !== 'info') cekLisensi_();
       out = PUBLIK[aksi](data);
     } else if (ADMIN[aksi]) {
       cekToken_(req.token);
+      cekLisensi_();
       out = ADMIN[aksi](data);
     } else {
       throw new Error('Aksi tidak dikenal: ' + aksi);
@@ -67,7 +83,7 @@ function setupAplikasiWeb() {
   sheet_(APP.set, ['Kunci', 'Nilai (JSON)']);
   const est = sheet_(APP.est, KOLOM_EST);
   sheet_(APP.seri, KOLOM_SERI);
-  sheet_(APP.log, ['Waktu', 'Aksi', 'Keterangan']);
+  sheetLog_();
   if (est.getLastRow() < 2) imporEstafetLama_();
   const p = pengaturan_();
   simpanPengaturan_(p);
@@ -91,6 +107,7 @@ const PUBLIK = {
 /* ------------------------------------------------------------------ */
 const ADMIN = {
   muat: () => ({
+    keamanan: infoKeamanan_(),
     pengaturan: pengaturan_(),
     pendaftar: bacaPendaftar_(),
     estafet: bacaEstafet_(),
@@ -98,24 +115,23 @@ const ADMIN = {
   }),
   pendaftar: () => bacaPendaftar_(),
   setValid: d => setValid_(d.ids || [d.id], !!d.valid),
-  tambah: d => { const p = pengaturan_(); return tulisPendaftar_(bersihkanAtlet_(d, p, false), ''); },
+  tambah: d => { const p = pengaturan_(); const a = bersihkanAtlet_(d, p, false); const r = tulisPendaftar_(a, ''); log_('tambah', a.nama + ' (' + a.kategori + ')'); return r; },
   ubah: d => ubahPendaftar_(d),
   hapus: d => hapusPendaftar_(d.id),
   simpanPengaturan: d => {
     if (d.baju_kloter1) tulisKloter_(d.baju_kloter1);
-    simpanPengaturan_(Object.assign(pengaturan_(), d));
+    const lama = pengaturan_();
+    simpanPengaturan_(Object.assign({}, lama, d));
+    const beda = Object.keys(d).filter(k => k !== 'baju_kloter1' && JSON.stringify(d[k]) !== JSON.stringify(lama[k]));
+    if (beda.length) log_('pengaturan', 'Diubah: ' + beda.join(', '));
     return pengaturan_();
   },
-  gantiPin: d => {
-    const pin = String(d.pin || '');
-    if (pin.length < 4) throw new Error('PIN minimal 4 karakter.');
-    PropertiesService.getScriptProperties().setProperty('ADMIN_PIN', pin);
-    return true;
-  },
+  gantiPin: d => gantiPin_(d),
+  riwayat: d => bacaLog_(d && d.n),
   estafet: () => bacaEstafet_(),
-  simpanEstafet: d => simpanEstafet_(d.rows || []),
-  imporEstafetLama: () => { imporEstafetLama_(); return bacaEstafet_(); },
-  simpanSeri: d => simpanSeri_(d),
+  simpanEstafet: d => { const r = simpanEstafet_(d.rows || []); log_('estafet-ubah', (d.rows || []).length + ' tim disimpan'); return r; },
+  imporEstafetLama: () => { imporEstafetLama_(); log_('estafet-impor', 'Impor ulang dari tab ESTAFET lama'); return bacaEstafet_(); },
+  simpanSeri: d => { const r = simpanSeri_(d); log_('seri', [d.kategori, d.jk, d.babak || 'Penyisihan'].join(' · ') + ' — ' + (d.rows || []).length + ' baris'); return r; },
   buatForm: d => buatForm_(d),
   formInfo: () => infoForm_(),
   aturForm: d => aturForm_(d),
@@ -133,27 +149,156 @@ function login_(d) {
   if (!pin) {
     // PIN pertama yang diketik panitia menjadi PIN resmi
     const p = String(d.pin || '');
-    if (p.length < 4) throw new Error('PIN panitia belum dibuat. Ketik PIN baru minimal 4 karakter.');
+    if (p.length < PIN_MIN) throw new Error('PIN panitia belum dibuat. Ketik PIN baru minimal ' + PIN_MIN + ' karakter.');
     const l = kunci_();
     try {
-      if (!PropertiesService.getScriptProperties().getProperty('ADMIN_PIN')) PropertiesService.getScriptProperties().setProperty('ADMIN_PIN', p);
+      const props = PropertiesService.getScriptProperties();
+      if (!props.getProperty('ADMIN_PIN')) { props.setProperty('ADMIN_PIN', p); props.setProperty('PIN_DIUBAH', String(Date.now())); }
     } finally { l.releaseLock(); }
     baru = true;
   } else if (String(d.pin || '') !== pin) {
     cache.put('gagal', String(gagal + 1), 600);
     throw new Error('PIN salah.');
   }
-  const token = Utilities.getUuid();
-  cache.put('t_' + token, '1', 21600);
+  OLEH_ = String(d.oleh || '').trim().slice(0, 80) || 'Panitia (PIN)';
+  const token = buatToken_(OLEH_);
   log_('login', baru ? 'PIN panitia dibuat' : 'Panitia masuk');
   return { token: token, pinBaru: baru };
 }
 
+/* Token sesi disimpan di cache bersama "generasi PIN": mengganti PIN menaikkan generasi,
+   sehingga semua perangkat lain otomatis keluar. */
+let OLEH_ = '';
+function genPin_() { return PropertiesService.getScriptProperties().getProperty('PIN_VER') || '1'; }
+function buatToken_(oleh) {
+  const token = Utilities.getUuid();
+  CacheService.getScriptCache().put('t_' + token, JSON.stringify({ g: genPin_(), o: oleh }), 21600);
+  return token;
+}
+
 function cekToken_(token) {
-  if (!token || !CacheService.getScriptCache().get('t_' + token)) {
-    throw new Error('SESI_HABIS');
+  const cache = CacheService.getScriptCache();
+  const v = token && cache.get('t_' + token);
+  if (!v) throw new Error('SESI_HABIS');
+  let t;
+  try { t = JSON.parse(v); } catch (e) { t = { g: '1', o: '' }; }   // token lama (sebelum pembaruan)
+  if (typeof t !== 'object' || !t || String(t.g) !== genPin_()) { cache.remove('t_' + token); throw new Error('SESI_HABIS'); }
+  OLEH_ = t.o || 'Panitia (PIN)';
+  cache.put('t_' + token, v, 21600);
+}
+
+function gantiPin_(d) {
+  const pin = String(d.pin || '');
+  if (pin.length < PIN_MIN) throw new Error('PIN minimal ' + PIN_MIN + ' karakter.');
+  if (/^(\d)\1+$/.test(pin) || '0123456789'.indexOf(pin) >= 0 || '9876543210'.indexOf(pin) >= 0) throw new Error('PIN terlalu mudah ditebak (angka sama / berurutan).');
+  const props = PropertiesService.getScriptProperties();
+  props.setProperty('ADMIN_PIN', pin);
+  props.setProperty('PIN_DIUBAH', String(Date.now()));
+  props.setProperty('PIN_VER', String(Number(genPin_()) + 1));
+  log_('ganti PIN', 'PIN panitia diganti; semua perangkat lain dikeluarkan');
+  return { token: buatToken_(OLEH_) };   // perangkat yang mengganti tetap masuk
+}
+
+function infoKeamanan_() {
+  const t = Number(PropertiesService.getScriptProperties().getProperty('PIN_DIUBAH') || 0);
+  const umur = t ? Math.floor((Date.now() - t) / 864e5) : null;
+  return { pinDiubah: t || null, pinUmurHari: umur, pinPerluGanti: umur == null || umur > 60, lisensi: lisensi_() };
+}
+
+/* ------------------------------------------------------------------ */
+/*  LISENSI / MASA AKTIF                                               */
+/* ------------------------------------------------------------------ */
+function kodeLomba_() { return PropertiesService.getScriptProperties().getProperty('KODE_LOMBA') || ''; }
+
+function lisensi_(paksa) {
+  const kode = kodeLomba_();
+  if (!kode) return { ok: true, kode: '', bebas: true };
+  const cache = CacheService.getScriptCache();
+  if (!paksa) { const c = cache.get('lisensi'); if (c) return JSON.parse(c); }
+  const props = PropertiesService.getScriptProperties();
+  let h, simpan = 600;
+  try {
+    const r = UrlFetchApp.fetch('https://firestore.googleapis.com/v1/projects/' + FB_PROJECT + '/databases/(default)/documents/bsr_lomba/' +
+      encodeURIComponent(kode) + '?key=' + FB_KEY, { muteHttpExceptions: true });
+    const code = r.getResponseCode();
+    if (code === 404) h = { ok: false, kode: kode, alasan: 'tidak-terdaftar' };
+    else if (code === 200) {
+      const f = JSON.parse(r.getContentText()).fields || {};
+      const num = x => x ? Number(x.integerValue || x.doubleValue || 0) : 0;
+      const sampai = num(f.sampai) || null;
+      const aktif = !(f.aktif && f.aktif.booleanValue === false);
+      h = { ok: aktif && (!sampai || sampai > Date.now()), kode: kode, sampai: sampai, alasan: !aktif ? 'dinonaktifkan' : (sampai && sampai <= Date.now()) ? 'habis' : '' };
+    } else throw new Error('HTTP ' + code);
+    props.setProperty('LISENSI_TERAKHIR', JSON.stringify(h));
+  } catch (e) {
+    // daftar akun tidak terjangkau sesaat: pakai hasil terakhir, tanggal habis tetap berlaku
+    simpan = 120;
+    const last = JSON.parse(props.getProperty('LISENSI_TERAKHIR') || 'null');
+    h = last ? Object.assign({}, last, { ok: last.ok && (!last.sampai || last.sampai > Date.now()), alasan: last.sampai && last.sampai <= Date.now() ? 'habis' : last.alasan })
+      : { ok: true, kode: kode, sementara: true };
   }
-  CacheService.getScriptCache().put('t_' + token, '1', 21600);
+  cache.put('lisensi', JSON.stringify(h), simpan);
+  return h;
+}
+
+function cekLisensi_() {
+  const l = lisensi_();
+  if (l.ok) return l;
+  const M = {
+    habis: 'Masa aktif sistem lomba ini sudah habis.',
+    dinonaktifkan: 'Sistem lomba ini sedang dinonaktifkan.',
+    'tidak-terdaftar': 'Sistem lomba ini belum/tidak lagi terdaftar aktif.',
+  };
+  throw new Error((M[l.alasan] || 'Sistem lomba ini tidak aktif.') + ' Hubungi admin Benteng Spirit Run (WhatsApp ' + WA_PEMILIK + ') untuk memperpanjang.');
+}
+
+/* ------------------------------------------------------------------ */
+/*  MENU SPREADSHEET (dipakai pemilik saat menyiapkan salinan pembeli)  */
+/* ------------------------------------------------------------------ */
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('Benteng Spirit Run')
+    .addItem('Siapkan untuk lomba baru…', 'menuSiapkanLomba')
+    .addItem('Cek masa aktif', 'menuCekLisensi')
+    .addSeparator()
+    .addItem('Setup ulang sheet aplikasi', 'setupAplikasiWeb')
+    .addToUi();
+}
+
+function menuSiapkanLomba() {
+  const ui = SpreadsheetApp.getUi();
+  if (bacaPendaftar_().length) {
+    ui.alert('Dibatalkan', 'Spreadsheet ini masih berisi data pendaftar. Siapkan lomba baru hanya dari SALINAN TEMPLAT KOSONG, jangan dari spreadsheet lomba yang berisi data atlet.', ui.ButtonSet.OK);
+    return;
+  }
+  const r = ui.prompt('Siapkan untuk lomba baru', 'Tempel KODE LOMBA dari panel super admin (contoh: cikokol-fun-run-2027):', ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() !== ui.Button.OK) return;
+  const kode = String(r.getResponseText() || '').trim().toLowerCase();
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(kode)) { ui.alert('Kode lomba tidak valid. Salin persis dari panel super admin.'); return; }
+  const props = PropertiesService.getScriptProperties();
+  ['ADMIN_PIN', 'PIN_VER', 'PIN_DIUBAH', 'LISENSI_TERAKHIR'].forEach(k => props.deleteProperty(k));
+  props.setProperty('KODE_LOMBA', kode);
+  CacheService.getScriptCache().remove('lisensi');
+  // kosongkan sisa data aplikasi dari templat (pengaturan tetap, bisa diubah pembeli di panel)
+  [APP.est, APP.seri, APP.log].forEach(n => { const sh = ss_().getSheetByName(n); if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).clearContent(); });
+  setupAplikasiWeb();
+  log_('siapkan', 'Diikat ke kode lomba ' + kode);
+  const l = lisensi_(true);
+  ui.alert('Siap untuk "' + kode + '"',
+    'PIN lama dihapus (pembeli membuat PIN sendiri) dan mesin diikat ke kode lomba ini.\n\n' +
+    'Status masa aktif: ' + teksLisensi_(l) + '\n\n' +
+    'Langkah berikutnya:\n1. Terapkan › Deployment baru › Aplikasi web (Jalankan sebagai: Saya, Akses: Siapa saja).\n' +
+    '2. Salin URL /exec ke kartu pembeli di panel super admin, Simpan, lalu tekan "Cek mesin".', ui.ButtonSet.OK);
+}
+
+function menuCekLisensi() {
+  const l = lisensi_(true);
+  SpreadsheetApp.getUi().alert('Masa aktif', (l.kode ? 'Kode lomba: ' + l.kode + '\n' : 'Tanpa kode lomba (lomba milik pemilik, tanpa batas).\n') + teksLisensi_(l), SpreadsheetApp.getUi().ButtonSet.OK);
+}
+
+function teksLisensi_(l) {
+  if (l.bebas) return 'Tanpa batas.';
+  if (l.ok) return 'AKTIF' + (l.sampai ? ' sampai ' + Utilities.formatDate(new Date(l.sampai), tz_(), 'd MMM yyyy') : ' tanpa batas') + (l.sementara ? ' (sementara, daftar akun tidak terjangkau)' : '') + '.';
+  return { habis: 'HABIS', dinonaktifkan: 'NONAKTIF', 'tidak-terdaftar': 'BELUM TERDAFTAR — wajar sebelum URL /exec disimpan di panel super admin.' }[l.alasan] || 'TIDAK AKTIF';
 }
 
 /* ------------------------------------------------------------------ */
@@ -181,8 +326,23 @@ function sheet_(nama, header) {
   return sh;
 }
 
+function sheetLog_() {
+  const sh = sheet_(APP.log, KOLOM_LOG);
+  if (!sh.getRange(1, 4).getValue()) sh.getRange(1, 4).setValue('Oleh').setFontWeight('bold').setBackground('#0f6b3a').setFontColor('#ffffff');
+  return sh;
+}
+
 function log_(aksi, ket) {
-  try { sheet_(APP.log, ['Waktu', 'Aksi', 'Keterangan']).appendRow([new Date(), aksi, ket]); } catch (e) { }
+  try { sheetLog_().appendRow([new Date(), aksi, String(ket == null ? '' : ket).slice(0, 500), OLEH_ || 'Publik (halaman daftar)']); } catch (e) { }
+}
+
+function bacaLog_(n) {
+  const sh = sheetLog_();
+  const last = sh.getLastRow();
+  if (last < 2) return [];
+  const jml = Math.min(Math.max(Number(n) || 300, 1), 1000, last - 1);
+  return sh.getRange(last - jml + 1, 1, jml, 4).getValues().reverse()
+    .map(r => ({ waktu: r[0] instanceof Date ? r[0].toISOString() : String(r[0]), aksi: String(r[1]), ket: String(r[2]), oleh: String(r[3] || '') }));
 }
 
 let TZ_ = null;
@@ -332,6 +492,8 @@ function simpanPengaturan_(p) {
 
 function publikInfo_() {
   const p = pengaturan_();
+  const l = lisensi_();
+  if (!l.ok) p.pendaftaran_buka = false;
   return {
     nama_acara: p.nama_acara, penyelenggara: p.penyelenggara, tanggal: p.tanggal, lokasi: p.lokasi,
     biaya: p.biaya, info_bayar: p.info_bayar, pendaftaran_buka: p.pendaftaran_buka,

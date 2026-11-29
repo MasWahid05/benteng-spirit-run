@@ -43,6 +43,11 @@
   .guide ol{margin:8px 0 0;padding-left:20px;display:grid;gap:6px;font-size:.88rem}
   .hint{font-size:.78rem;color:var(--muted);margin:4px 0 0}
   .gate{max-width:480px;margin:12vh auto;text-align:center}
+  .setup{border-top:1px dashed var(--line);padding-top:10px;margin-top:4px;display:grid;gap:10px}
+  .setup ol{margin:0;padding-left:20px;display:grid;gap:10px;font-size:.88rem}
+  .setup li .toolbar{margin-top:6px}
+  .cek{font-size:.82rem;border-radius:10px;padding:8px 10px;background:var(--surface);border:1px solid var(--line)}
+  .cek b.ok{color:#60A5FA}.cek b.no{color:#E0613F}
   @media (max-width:860px){.grid2{grid-template-columns:1fr}.row2{grid-template-columns:1fr}}
 </style>
 </head>
@@ -58,8 +63,8 @@
 <div id="toasts" class="toasts" aria-live="polite"></div>
 
 <script src="assets/config.js?v=11"></script>
-<script src="assets/api.js?v=11"></script>
-<script src="assets/akun.js?v=11"></script>
+<script src="assets/api.js?v=12"></script>
+<script src="assets/akun.js?v=12"></script>
 <script>
 (function () {
   try { const t = localStorage.getItem('bsr_tema'); if (t) document.documentElement.dataset.theme = t; } catch (e) { }
@@ -109,19 +114,34 @@
       '<label class="field"><span>Status</span><select class="input" id="aktif"><option value="1">Aktif</option><option value="0">Nonaktif</option></select></label></div>' +
       '<div class="toolbar" style="margin-top:6px"><button class="btn btn-brand" id="simpan">Simpan</button><button class="btn btn-ghost" type="button" id="batal" hidden>Batal edit</button></div></form>' +
       '<div><div class="cardS"><h2>Daftar admin lomba</h2><input class="input" id="q" placeholder="Cari email / nama lomba" style="margin-bottom:12px"><div id="list"><p class="muted">Memuat…</p></div></div>' +
-      '<details class="cardS guide"><summary><b>Cara menyiapkan mesin lomba untuk pembeli (±10 menit)</b></summary><ol>' +
-      '<li>Siapkan sekali saja <b>spreadsheet templat kosong</b>: salinan lomba Anda yang data atlet, bukti bayar, dan tab APP_ sudah dihapus. Jangan pernah menyalin spreadsheet yang berisi data atlet (NIK, HP) untuk pembeli.</li>' +
-      '<li>Untuk tiap pembeli: buka templat → <b>File › Buat salinan</b>, beri nama lomba pembeli. Skrip AplikasiWeb ikut tersalin.</li>' +
-      '<li>Di salinan: <b>Ekstensi › Apps Script › Setelan project › Properti skrip</b>, hapus <code>ADMIN_PIN</code> bila ada (agar pembeli membuat PIN sendiri). Lalu jalankan <b>setupAplikasiWeb</b> → izinkan akses.</li>' +
-      '<li><b>Terapkan › Deployment baru › Aplikasi web</b>: jalankan sebagai <b>Saya</b>, akses <b>Siapa saja</b>.</li>' +
-      '<li>Salin URL <code>/exec</code>, tempel di kolom "Alamat mesin" di sebelah kiri, lalu Simpan.</li>' +
-      '<li>Bagikan spreadsheet salinan ke email pembeli (Editor) bila mereka perlu membuka datanya langsung.</li>' +
-      '<li>Tekan <b>Kirim info ke WhatsApp</b> pada kartu pembeli. Pembeli masuk dengan Google, lalu membuat PIN panitia sendiri saat pertama masuk.</li></ol></details></div>' +
+      '<div class="cardS guide"><h2>Templat lomba kosong</h2><p class="hint" style="margin:0 0 8px">Link spreadsheet templat kosong milik Anda (tanpa data atlet). Disimpan hanya di browser ini, tidak di web publik.</p>' +
+      '<div class="toolbar"><input class="input" id="templat" placeholder="https://docs.google.com/spreadsheets/d/…" style="flex:1;min-width:200px"><button class="btn btn-sm" type="button" id="simpan-templat">Simpan</button></div>' +
+      '<hr style="border:0;border-top:1px solid var(--line);margin:14px 0"><div class="toolbar"><button class="btn btn-sm" type="button" id="sinkron">Sinkronkan masa aktif ke semua mesin</button></div><p class="hint">Tekan sekali setelah pembaruan ini, agar mesin pembeli lama ikut membaca masa aktif. Selanjutnya otomatis setiap kali Anda menyimpan.</p></div>' +
+      '<details class="cardS guide"><summary><b>Cara menyiapkan mesin lomba untuk pembeli (±5 menit)</b></summary><ol>' +
+      '<li><b>Sekali saja:</b> siapkan spreadsheet templat kosong (salinan lomba Anda tanpa data atlet, bukti bayar, dan tab APP_), tempel <code>Code.gs</code> versi terbaru di Apps Script-nya, lalu simpan link-nya di kartu "Templat lomba kosong".</li>' +
+      '<li>Tambahkan pembeli di formulir kiri (URL mesin dikosongkan dulu), lalu tekan <b>Siapkan mesin</b> di kartunya dan ikuti 4 langkahnya: buat salinan → menu <b>Benteng Spirit Run › Siapkan untuk lomba baru</b> + tempel kode → deploy → tempel URL & cek.</li>' +
+      '<li>Menu "Siapkan" menolak spreadsheet yang masih berisi data pendaftar, menghapus PIN lama, dan mengikat mesin ke kode lomba. Mesin lalu menutup panel & pendaftaran sendiri saat masa aktif habis atau akun dinonaktifkan (paling lambat 10 menit).</li>' +
+      '<li>Bila pembeli perlu membuka spreadsheet-nya, bagikan sebagai <b>Pelihat (Viewer)</b>, jangan Editor: editor bisa mengubah skrip dan melewati batas masa aktif. Semua rekap tetap bisa mereka unduh dari panel.</li>' +
+      '<li>Tekan <b>Kirim info ke WhatsApp</b>. Pembeli masuk dengan Google lalu membuat PIN panitia sendiri (min. 6 karakter).</li></ol></details></div>' +
       '</div>';
     $('#nama').oninput = () => { if (!$('#lomba').dataset.manual) $('#lomba').value = BSR.slug($('#nama').value); };
     $('#lomba').oninput = () => { $('#lomba').dataset.manual = '1'; };
     $('#q').oninput = gambar;
     $('#batal').onclick = () => isiForm(null);
+    try { $('#templat').value = localStorage.getItem('bsr_templat') || ''; } catch (x) { }
+    $('#simpan-templat').onclick = () => {
+      const v = $('#templat').value.trim();
+      if (v && !idTemplat(v)) { toast('Link harus spreadsheet Google (docs.google.com/spreadsheets/d/…)', 'err'); return; }
+      try { v ? localStorage.setItem('bsr_templat', v) : localStorage.removeItem('bsr_templat'); } catch (x) { }
+      toast('Link templat disimpan di browser ini', 'ok'); gambar();
+    };
+    $('#sinkron').onclick = async e => {
+      const b = e.currentTarget, list = daftar.filter(a => a.api);
+      if (!list.length) { toast('Belum ada mesin pembeli.'); return; }
+      b.disabled = true; let n = 0;
+      try { for (const a of list) { await BSR.Akun.simpan(Object.assign({}, a)); n++; b.textContent = 'Menyinkronkan… ' + n + '/' + list.length; } toast(n + ' mesin disinkronkan', 'ok'); }
+      catch (err) { toast(err.message, 'err'); } finally { b.disabled = false; b.textContent = 'Sinkronkan masa aktif ke semua mesin'; }
+    };
     $('#f').onsubmit = async e => {
       e.preventDefault();
       const masa = +$('#masa').value;
@@ -136,6 +156,17 @@
       const a = daftar.find(x => x.email === b.dataset.email); if (!a) return;
       if (b.dataset.act === 'edit') { isiForm(a); window.scrollTo({ top: $('#f').offsetTop - 70, behavior: 'smooth' }); }
       if (b.dataset.act === 'salin') { try { await navigator.clipboard.writeText(base + 'daftar.html?lomba=' + a.lomba); toast('Tautan pendaftaran disalin', 'ok'); } catch (x) { prompt('Salin tautan:', base + 'daftar.html?lomba=' + a.lomba); } }
+      if (b.dataset.act === 'siapkan') { const el = document.getElementById('setup-' + idAman(a.email)); if (el) el.hidden = !el.hidden; return; }
+      if (b.dataset.act === 'kode') { try { await navigator.clipboard.writeText(a.lomba); toast('Kode lomba disalin: ' + a.lomba, 'ok'); } catch (x) { prompt('Salin kode lomba:', a.lomba); } return; }
+      if (b.dataset.act === 'url') {
+        const inp = document.getElementById('url-' + idAman(a.email)), url = inp.value.trim();
+        if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)) { toast('Tempel URL Apps Script yang berakhiran /exec', 'err'); return; }
+        b.disabled = true;
+        try { await BSR.Akun.simpan(Object.assign({}, a, { api: url })); a.api = url; toast('URL mesin disimpan', 'ok'); await cek(a, true); await muat(); }
+        catch (err) { toast(err.message, 'err'); } finally { b.disabled = false; }
+        return;
+      }
+      if (b.dataset.act === 'cek') { b.disabled = true; try { await cek(a); } finally { b.disabled = false; } return; }
       if (b.dataset.act === 'hapus') {
         if (!confirm('Hapus akses ' + a.email + '? Spreadsheet lombanya tidak ikut terhapus.')) return;
         try { await BSR.Akun.hapus(a.email); toast('Akses dihapus', 'ok'); await muat(); } catch (err) { toast(err.message, 'err'); }
@@ -143,6 +174,36 @@
     });
   }
 
+  const idAman = e => String(e).replace(/[^a-z0-9]/gi, '_');
+  const idTemplat = u => { const m = String(u || '').match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]{20,})/); return m ? m[1] : ''; };
+  const hasilCek = {};
+  async function cek(a, diam) {
+    let h;
+    try {
+      const j = await BSR.cekMesin(a.api);
+      const l = j.lisensi || {};
+      const kodeOk = j.kode === a.lomba;
+      const st = !j.kode ? '<b class="no">Belum diikat kode lomba</b> — jalankan menu "Siapkan untuk lomba baru" di salinan, lalu deploy versi baru.'
+        : !kodeOk ? '<b class="no">Kode berbeda</b>: mesin terikat ke <code>' + esc(j.kode) + '</code>, kartu ini <code>' + esc(a.lomba) + '</code>.'
+        : l.ok ? '<b class="ok">Siap</b> — kode cocok, masa aktif ' + (l.sampai ? 'sampai ' + tgl(l.sampai) : 'tanpa batas') + '.'
+        : '<b class="no">Terkunci</b> (' + esc(l.alasan || 'tidak aktif') + ').';
+      h = st + '<br><span class="muted">Acara: ' + esc((j.data && j.data.nama_acara) || '-') + ' · versi mesin ' + esc(j.versi || 'lama') + '</span>';
+      if (!j.versi) h = '<b class="no">Mesin versi lama</b> — tempel Code.gs terbaru di Apps Script lalu Kelola deployment › Edit › Versi baru.';
+    } catch (e) { h = '<b class="no">Gagal:</b> ' + esc(e.message); }
+    hasilCek[a.email] = h;
+    const el = document.getElementById('cek-' + idAman(a.email)); if (el) { el.innerHTML = h; el.hidden = false; }
+    if (!diam) toast('Pemeriksaan selesai');
+  }
+  function panelSiapkan(a) {
+    const t = (() => { try { return idTemplat(localStorage.getItem('bsr_templat')); } catch (x) { return ''; } })();
+    const salin = t ? '<a class="btn btn-sm btn-brand" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/' + t + '/copy">Buat salinan templat</a>' : '<span class="hint">Isi dulu link di kartu "Templat lomba kosong".</span>';
+    return '<div class="setup" id="setup-' + idAman(a.email) + '"' + (a.api ? ' hidden' : '') + '><ol>' +
+      '<li><b>Buat salinan templat</b> dan beri nama <i>' + esc(a.nama || a.lomba) + '</i>.<div class="toolbar">' + salin + '</div></li>' +
+      '<li>Di salinan, muat ulang halaman lalu buka menu <b>Benteng Spirit Run › Siapkan untuk lomba baru…</b> (izinkan akses bila diminta) dan tempel kode ini:<div class="toolbar"><code>' + esc(a.lomba) + '</code><button class="btn btn-sm" type="button" data-act="kode" data-email="' + esc(a.email) + '">Salin kode</button></div></li>' +
+      '<li><b>Ekstensi › Apps Script › Terapkan › Deployment baru › Aplikasi web</b>: jalankan sebagai <b>Saya</b>, akses <b>Siapa saja</b>. Salin URL <code>/exec</code>.</li>' +
+      '<li>Tempel URL di sini:<div class="toolbar"><input class="input" id="url-' + idAman(a.email) + '" placeholder="https://script.google.com/macros/s/…/exec" value="' + esc(a.api || '') + '" style="flex:1;min-width:200px"><button class="btn btn-sm btn-brand" type="button" data-act="url" data-email="' + esc(a.email) + '">Simpan &amp; cek</button></div></li>' +
+      '</ol></div>';
+  }
   function isiForm(a) {
     edit = a;
     $('#f-judul').textContent = a ? 'Edit ' + a.email : 'Tambah admin lomba';
@@ -167,7 +228,7 @@
   function waInfo(a) {
     const no = String(a.kontak || '').replace(/\D/g, '').replace(/^0/, '62');
     const msg = 'Halo, akun admin lomba *' + (a.nama || a.lomba) + '* di Sistem Perlombaan Benteng Spirit Run sudah aktif.' +
-      '\n\n1. Masuk panel: ' + base + 'login.html\n   Tekan "Masuk dengan Google" dengan email ' + a.email + ', lalu buat PIN panitia.' +
+      '\n\n1. Masuk panel: ' + base + 'login.html\n   Tekan "Masuk dengan Google" dengan email ' + a.email + ', lalu buat PIN panitia (min. 6 karakter, jangan angka berurutan).' +
       '\n2. Tautan pendaftaran atlet: ' + base + 'daftar.html?lomba=' + a.lomba +
       (a.sampai ? '\n\nMasa aktif sampai ' + tgl(a.sampai) + '.' : '') + '\n\nTerima kasih!';
     return 'https://wa.me/' + no + '?text=' + encodeURIComponent(msg);
@@ -183,9 +244,13 @@
       return '<div class="buyer"><div class="h"><div><b>' + esc(a.nama || a.lomba) + '</b><br><span class="small muted">' + esc(a.email) + (a.kontak ? ' · ' + esc(a.kontak) : '') + '</span></div><span class="pill ' + s[0] + '">' + s[1] + '</span></div>' +
         '<div class="small muted">' + (a.sampai ? 'Aktif sampai ' + tgl(a.sampai) : 'Tanpa batas waktu') + ' · tautan daftar: <code>daftar.html?lomba=' + esc(a.lomba) + '</code></div>' +
         '<div class="toolbar"><button class="btn btn-sm" data-act="edit" data-email="' + esc(a.email) + '">Edit</button>' +
+        '<button class="btn btn-sm' + (a.api ? '' : ' btn-brand') + '" data-act="siapkan" data-email="' + esc(a.email) + '">Siapkan mesin</button>' +
+        (a.api ? '<button class="btn btn-sm" data-act="cek" data-email="' + esc(a.email) + '">Cek mesin</button>' : '') +
         (a.kontak && a.api ? '<a class="btn btn-sm btn-brand" target="_blank" rel="noopener" href="' + esc(waInfo(a)) + '">Kirim info ke WhatsApp</a>' : '') +
         (a.api ? '<button class="btn btn-sm" data-act="salin" data-email="' + esc(a.email) + '">Salin tautan daftar</button>' : '') +
-        '<button class="btn btn-sm btn-ghost" data-act="hapus" data-email="' + esc(a.email) + '">Hapus</button></div></div>';
+        '<button class="btn btn-sm btn-ghost" data-act="hapus" data-email="' + esc(a.email) + '">Hapus</button></div>' +
+        '<div class="cek" id="cek-' + idAman(a.email) + '"' + (hasilCek[a.email] ? '>' + hasilCek[a.email] : ' hidden>') + '</div>' +
+        panelSiapkan(a) + '</div>';
     }).join('') : '<p class="muted">' + (daftar.length ? 'Tidak ada yang cocok.' : 'Belum ada admin lomba. Tambahkan dari formulir di sebelah kiri.') + '</p>';
   }
 

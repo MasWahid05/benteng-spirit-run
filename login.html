@@ -78,8 +78,9 @@
         <label class="field"><span>PIN panitia</span>
           <div class="pinwrap"><input class="input" id="pin" type="password" inputmode="numeric" autocomplete="current-password" required minlength="4" aria-describedby="pinhelp">
           <button type="button" id="lihat" aria-label="Tampilkan PIN"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
-          <small class="muted" id="pinhelp">Pertama kali dipakai? PIN yang Anda ketik akan menjadi PIN panitia.</small>
+          <small class="muted" id="pinhelp">Pertama kali dipakai? PIN yang Anda ketik (min. 6 karakter) akan menjadi PIN panitia.</small>
         </label>
+        <label class="field" id="f-oleh"><span>Nama Anda <span class="muted">(untuk riwayat perubahan)</span></span><input class="input" id="oleh" autocomplete="name" maxlength="60" placeholder="Contoh: Budi — bendahara"></label>
         <button class="btn btn-brand" id="masuk" style="width:100%;min-height:50px;font-size:1rem">Masuk</button>
       </form>
       <div class="sep">atau</div>
@@ -90,7 +91,7 @@
       <details id="adv"><summary>Pengaturan koneksi (untuk admin)</summary>
         <label class="field" style="margin-top:10px"><span>Alamat mesin Apps Script (URL /exec)</span><input class="input" id="api" placeholder="https://script.google.com/macros/s/…/exec"></label>
         <div class="toolbar"><button class="btn btn-sm" id="simpan-api" type="button">Simpan di perangkat ini</button><button class="btn btn-sm btn-ghost" id="reset-api" type="button">Pakai bawaan</button></div>
-        <p class="small muted" style="margin:10px 0 0">Lupa PIN? Admin dapat menggantinya di Apps Script → Setelan project → Properti skrip <code>ADMIN_PIN</code>.</p>
+        <p class="small muted" style="margin:10px 0 0">Lupa PIN? Hubungi admin Benteng Spirit Run untuk mengatur ulang.</p>
       </details>
     </div>
   </main>
@@ -98,8 +99,8 @@
 <div id="loading" class="loading hidden" role="alert"><div style="text-align:center"><div class="spinner" style="margin:auto"></div><p id="loading-msg">Memeriksa PIN…</p></div></div>
 
 <script src="assets/config.js?v=11"></script>
-<script src="assets/api.js?v=11"></script>
-<script src="assets/akun.js?v=11"></script>
+<script src="assets/api.js?v=12"></script>
+<script src="assets/akun.js?v=12"></script>
 <script>
 (function () {
   const $ = s => document.querySelector(s);
@@ -111,6 +112,7 @@
   if (BSR.token() && !q.get('pesan') && !q.get('keluar')) { location.replace('panel.html'); return; }
   if (!BSR.apiUrl()) { $('#adv').open = true; note('Alamat mesin belum diatur. Isi di "Pengaturan koneksi" di bawah.', 'warn'); }
   $('#api').value = BSR.apiUrl();
+  try { $('#oleh').value = localStorage.getItem('bsr_oleh') || ''; } catch (x) { }
   $('#lihat').onclick = () => { const i = $('#pin'); i.type = i.type === 'password' ? 'text' : 'password'; $('#lihat').setAttribute('aria-label', i.type === 'password' ? 'Tampilkan PIN' : 'Sembunyikan PIN'); };
   $('#simpan-api').onclick = () => { BSR.setApiUrl($('#api').value); note('Alamat mesin disimpan di perangkat ini.'); };
   $('#reset-api').onclick = () => { BSR.setApiUrl(null); $('#api').value = BSR.apiUrl(); note('Memakai alamat mesin bawaan.'); };
@@ -120,7 +122,11 @@
     if (pin.length < 4) { note('PIN minimal 4 karakter.', 'warn'); return; }
     $('#loading').classList.remove('hidden');
     try {
-      const r = await BSR.call('login', { pin });
+      const u = BSR.Akun && BSR.Akun.user;
+      const nm = $('#oleh').value.trim();
+      try { localStorage.setItem('bsr_oleh', nm); } catch (x) { }
+      const oleh = u && u.email ? (nm ? nm + ' · ' : '') + u.email : nm;
+      const r = await BSR.call('login', { pin, oleh });
       BSR.setToken(r.token);
       location.replace('panel.html' + (r.pinBaru ? '?pinbaru=1' : ''));
     } catch (err) {
@@ -149,7 +155,7 @@
         if (BSR.apiUrl() !== a.api) { BSR.setToken(null); BSR.setSessionApi(a.api); }
         h += '<p class="small muted" style="margin:0">Masukkan PIN panitia lomba Anda di bawah. Tautan pendaftaran atlet: <a href="daftar.html?lomba=' + encodeURIComponent(a.lomba) + '">daftar.html?lomba=' + esc(a.lomba) + '</a></p>';
         $('#sep-pin').textContent = 'PIN panitia ' + (a.nama || 'lomba Anda');
-        if (help) help.textContent = 'Pertama kali masuk? PIN yang Anda ketik akan menjadi PIN panitia lomba Anda.';
+        if (help) help.textContent = 'Pertama kali masuk? PIN yang Anda ketik (min. 6 karakter) akan menjadi PIN panitia lomba Anda.';
         $('#pin').focus();
       } else {
         h += '<p class="note warn small" style="margin:0">Sistem lomba Anda sedang disiapkan admin. Anda akan dikabari lewat WhatsApp setelah siap.</p>';

@@ -71,11 +71,12 @@
       // kode lomba harus unik antar pembeli
       const sama = await F.getDocs(F.query(F.collection(db, 'bsr_admins'), F.where('lomba', '==', a.lomba)));
       if (sama.docs.some(d => d.id !== a.email)) throw new Error('Kode lomba "' + a.lomba + '" sudah dipakai. Ganti kodenya.');
-      const data = { email: a.email, nama: a.nama || '', kontak: a.kontak || '', lomba: a.lomba, api: a.api || '', aktif: a.aktif !== false, sampai: a.sampai || null, dibuat: (prev && prev.dibuat) || Date.now(), diubah: Date.now() };
+      const data = { email: a.email, nama: a.nama || '', kontak: a.kontak || '', lomba: a.lomba, api: a.api || '', aktif: a.aktif !== false, sampai: a.sampai ? Math.round(a.sampai) : null, dibuat: (prev && prev.dibuat) || Date.now(), diubah: Date.now() };
       await F.setDoc(F.doc(db, 'bsr_admins', a.email), data);
       if (prev && prev.lomba && prev.lomba !== a.lomba) await F.deleteDoc(F.doc(db, 'bsr_lomba', prev.lomba)).catch(() => { });
       // data publik untuk halaman pendaftaran daftar.html?lomba=kode (tanpa email)
-      if (data.aktif && data.api) await F.setDoc(F.doc(db, 'bsr_lomba', data.lomba), { nama: data.nama, api: data.api });
+      // mesin Apps Script juga membaca dokumen ini untuk memeriksa masa aktif (aktif & sampai)
+      if (data.aktif && data.api) await F.setDoc(F.doc(db, 'bsr_lomba', data.lomba), { nama: data.nama, api: data.api, aktif: true, sampai: data.sampai ? Math.round(data.sampai) : null });
       else await F.deleteDoc(F.doc(db, 'bsr_lomba', data.lomba)).catch(() => { });
       return data;
     },
@@ -86,6 +87,15 @@
       await F.deleteDoc(F.doc(db, 'bsr_admins', email));
     },
   });
+
+  /* Super admin: periksa mesin lomba (GET /exec) — versi, kode lomba yang terikat, masa aktif */
+  BSR.cekMesin = async function (api) {
+    let r;
+    try { r = await fetch(api, { redirect: 'follow' }); } catch (e) { throw new Error('Mesin tidak terjangkau. Periksa URL /exec dan akses "Siapa saja".'); }
+    let j; try { j = await r.json(); } catch (e) { throw new Error('Jawaban mesin tidak terbaca. Pastikan deployment aksesnya "Siapa saja".'); }
+    if (!j || j.app !== 'BSR') throw new Error('URL ini bukan mesin Benteng Spirit Run.');
+    return j;
+  };
 
   /* Halaman pendaftaran publik: cari mesin lomba lewat kode (REST, tanpa login) */
   BSR.cariLomba = async function (kode) {

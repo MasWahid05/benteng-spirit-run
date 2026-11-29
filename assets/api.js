@@ -129,14 +129,15 @@
     switch (a) {
       case 'info': return tunda({ nama_acara: D.set.nama_acara, penyelenggara: D.set.penyelenggara, tanggal: D.set.tanggal, lokasi: D.set.lokasi, biaya: D.set.biaya, info_bayar: D.set.info_bayar, pendaftaran_buka: D.set.pendaftaran_buka, kategori: D.set.kategori.map(k => k.nama), kategori_estafet: D.set.kategori_estafet.map(k => k.nama), ukuran: D.set.ukuran });
       case 'login': return tunda({ token: 'demo' });
-      case 'muat': return tunda({ pengaturan: D.set, pendaftar: D.reg, estafet: D.est, seri: D.seri, form: D.form }, 450);
+      case 'riwayat': return tunda([{ waktu: new Date().toISOString(), aksi: 'login', ket: 'Panitia masuk', oleh: 'demo@contoh.id' }, { waktu: new Date(Date.now() - 36e5).toISOString(), aksi: 'validasi', ket: '12 data → true', oleh: 'Bendahara' }, { waktu: new Date(Date.now() - 72e5).toISOString(), aksi: 'daftar', ket: 'RAKA PRATAMA (SD - 800M)', oleh: 'Publik (halaman daftar)' }]);
+      case 'muat': return tunda({ keamanan: { pinDiubah: Date.now() - 20 * 864e5, pinUmurHari: 20, pinPerluGanti: false, lisensi: { ok: true, bebas: true } }, pengaturan: D.set, pendaftar: D.reg, estafet: D.est, seri: D.seri, form: D.form }, 450);
       case 'pendaftar': return tunda(D.reg);
       case 'setValid': (d.ids || [d.id]).forEach(id => { const r = D.reg.find(x => x.id === id); if (r) r.valid = !!d.valid; }); return tunda(D.reg);
       case 'tambah': tambahReg(bersih(d)); return tunda({ ok: true });
       case 'ubah': { const r = D.reg.find(x => x.id === d.id); if (r) Object.assign(r, bersih(d)); return tunda(D.reg); }
       case 'hapus': D.reg = D.reg.filter(x => x.id !== d.id); return tunda(D.reg);
       case 'simpanPengaturan': Object.assign(D.set, d); return tunda(D.set);
-      case 'gantiPin': return tunda(true);
+      case 'gantiPin': return tunda({ token: 'demo' });
       case 'estafet': return tunda(D.est);
       case 'simpanEstafet': D.est = d.rows || []; return tunda(D.est);
       case 'imporEstafetLama': return tunda(D.est);

@@ -48,7 +48,7 @@
   const ic = n => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (P[n] || '') + '</svg>';
 
   /* ---------------- State ---------------- */
-  const S = { set: null, reg: [], est: [], seri: [], form: null };
+  const S = { set: null, reg: [], est: [], seri: [], form: null, aman: null };
   const UI = {
     f: { q: '', kat: '', jk: '', status: '', page: 1, sort: 'ts', dir: 'asc' }, sel: new Set(),
     seri: { key: '', babak: 'Penyisihan' }, bib: { kat: '', jk: '', q: '', est: true }, estKat: '',
@@ -230,7 +230,7 @@
   async function muat(pesan) {
     const d = await act(pesan || 'Mengambil data dari spreadsheet…', () => BSR.call('muat'));
     if (!d) return false;
-    S.set = d.pengaturan; S.reg = d.pendaftar || []; S.est = d.estafet || []; S.seri = d.seri || []; if (d.form) S.form = d.form;
+    S.set = d.pengaturan; S.reg = d.pendaftar || []; S.est = d.estafet || []; S.seri = d.seri || []; if (d.form) S.form = d.form; S.aman = d.keamanan || null;
     siapkan();
     $('#acara-nama').textContent = S.set.nama_acara;
     const sy = $('#sync');
@@ -285,6 +285,7 @@
     const baru = S.reg.slice().sort((x, y) => String(y.ts).localeCompare(String(x.ts))).slice(0, 7);
     el.innerHTML = head(S.set.nama_acara, esc([S.set.tanggal, S.set.lokasi].filter(Boolean).join(' • ')),
       '<a class="btn" href="daftar.html" target="_blank" rel="noopener">' + ic('ext') + 'Halaman daftar</a><button class="btn btn-brand" id="ekspor-semua">' + ic('xls') + 'Ekspor semua (Excel)</button>') +
+      bannerAman() +
       '<div class="kpis">' +
       kpi('Atlet unik tervalidasi', angka(st.unik), angka(st.putra) + ' putra • ' + angka(st.putri) + ' putri', 'hl') +
       kpi('Slot lomba', angka(st.slot), 'pendaftaran per kategori') +
@@ -308,6 +309,17 @@
       '</div></div>';
     $('#ekspor-semua').onclick = () => act('Menyusun workbook lengkap…', eksporSemua);
   };
+  function bannerAman() {
+    const a = S.aman; if (!a || BSR.demo) return '';
+    let h = '';
+    const l = a.lisensi || {};
+    if (l.sampai && l.ok) {
+      const sisa = Math.ceil((l.sampai - Date.now()) / 864e5);
+      if (sisa <= 14) h += '<div class="note warn" style="margin-bottom:14px"><b>Masa aktif sistem tinggal ' + sisa + ' hari</b> (sampai ' + new Date(l.sampai).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) + '). Setelah itu panel dan pendaftaran ditutup otomatis. Unduh rekap/ekspor yang Anda perlukan, atau hubungi admin untuk memperpanjang.</div>';
+    }
+    if (a.pinPerluGanti) h += '<div class="note warn" style="margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:220px"><b>Saatnya mengganti PIN panitia.</b> ' + (a.pinUmurHari == null ? 'PIN ini belum pernah diganti.' : 'PIN terakhir diganti ' + a.pinUmurHari + ' hari lalu.') + ' Ganti PIN setelah lomba selesai atau bila ada panitia yang keluar — semua perangkat lain otomatis keluar.</span><a class="btn btn-sm" href="#pengaturan">Ganti PIN</a></div>';
+    return h;
+  }
   const kpi = (lbl, val, sub, cls) => '<div class="kpi ' + (cls || '') + '"><div class="lbl">' + esc(lbl) + '</div><div class="val">' + val + '</div><div class="sub">' + esc(sub || '') + '</div></div>';
   const langkah = (n, j, t, href, b) => '<div style="display:flex;gap:12px"><span class="rank" style="background:var(--brand);color:var(--on-brand);flex:none">' + n + '</span><div><b>' + esc(j) + '</b><p class="muted small" style="margin:2px 0 6px">' + esc(t) + '</p><a class="small" href="' + href + '">' + esc(b) + ' →</a></div></div>';
 
@@ -962,8 +974,12 @@
       '<div class="cols" style="margin-top:16px"><div class="card"><h2>Sumber data</h2><label class="field"><span>Tab pendaftaran perorangan yang dibaca (satu per baris)</span><textarea class="input" data-k="sheet_pendaftaran">' + esc((s.sheet_pendaftaran || []).join('\n')) + '</textarea></label><label class="field"><span>Tab Google Form estafet (satu per baris)</span><textarea class="input" data-k="sheet_estafet_form" style="min-height:60px">' + esc((s.sheet_estafet_form || []).join('\n')) + '</textarea></label><button class="btn btn-sm" id="impor-est">' + ic('refresh') + 'Impor ulang dari tab ESTAFET lama</button></div>' +
       '<div class="card"><h2>Koneksi & keamanan</h2>' + (BSR.demo ? '<p class="note warn small">Sedang <b>mode demo</b>: data contoh fiktif, tidak tersambung ke spreadsheet.</p>' : '') +
       '<label class="field"><span>Alamat mesin Apps Script (URL /exec)</span><input class="input" id="api" value="' + esc(BSR.apiUrl()) + '" placeholder="https://script.google.com/macros/s/…/exec"></label><div class="toolbar"><button class="btn btn-sm" id="simpan-api">' + ic('link') + 'Simpan alamat di perangkat ini</button></div>' +
-      '<hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><div class="toolbar"><input class="input" id="pin-baru" type="password" placeholder="PIN baru (min. 4)" style="max-width:220px" autocomplete="new-password" aria-label="PIN baru"><button class="btn btn-sm" id="ganti-pin">Ganti PIN panitia</button></div>' +
-      '<hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><div class="toolbar"><button class="btn btn-sm" id="tema">' + ic('moon') + 'Ganti tema terang/gelap</button><button class="btn btn-sm btn-danger" id="keluar2">' + ic('out') + 'Keluar</button></div></div></div>';
+      '<hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><div class="toolbar"><input class="input" id="pin-baru" type="password" placeholder="PIN baru (min. 6)" style="max-width:220px" autocomplete="new-password" aria-label="PIN baru"><button class="btn btn-sm" id="ganti-pin">Ganti PIN panitia</button></div>' +
+      '<p class="muted small" style="margin:8px 0 0">' + (S.aman && S.aman.pinDiubah ? 'PIN terakhir diganti ' + new Date(S.aman.pinDiubah).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) + '. ' : '') + 'Mengganti PIN otomatis mengeluarkan semua perangkat lain. Hindari PIN angka sama atau berurutan.</p>' +
+      (S.aman && S.aman.lisensi && S.aman.lisensi.sampai ? '<p class="muted small" style="margin:8px 0 0">Masa aktif sistem sampai <b>' + new Date(S.aman.lisensi.sampai).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) + '</b>.</p>' : '') +
+      '<hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><div class="toolbar"><button class="btn btn-sm" id="tema">' + ic('moon') + 'Ganti tema terang/gelap</button><button class="btn btn-sm btn-danger" id="keluar2">' + ic('out') + 'Keluar</button></div></div></div>' +
+      '<div class="card" style="margin-top:16px"><div class="card-head"><h2>Riwayat perubahan</h2><div class="toolbar"><input class="input input-sm" id="log-q" placeholder="Cari aksi / petugas / nama" style="max-width:240px" aria-label="Cari riwayat"><button class="btn btn-sm" id="log-muat">' + ic('refresh') + 'Muat riwayat</button></div></div>' +
+      '<p class="muted small" style="margin:0 0 10px">Setiap validasi, tambah/ubah/hapus data, perubahan pengaturan, seri & waktu, dan ganti PIN tercatat beserta petugasnya (tab APP_LOG).</p><div id="log-isi"><p class="muted small">Tekan "Muat riwayat" untuk melihat 300 catatan terbaru.</p></div></div>';
     const tabelKat = (id) => $$('#' + id + ' tbody tr').map(tr => ({ nama: $('[data-f=nama]', tr).value.trim(), awal: +$('[data-f=awal]', tr).value, akhir: +$('[data-f=akhir]', tr).value, warna: $('[data-f=warna]', tr).value })).filter(k => k.nama);
     const bindHapus = () => $$('.hapus-kat').forEach(b => b.onclick = () => b.closest('tr').remove());
     bindHapus();
@@ -984,7 +1000,27 @@
     };
     $('#impor-est').onclick = async () => { if (await konfirmasi('Impor estafet', 'Ganti data estafet aplikasi dengan isi tab <b>ESTAFET</b> lama? Tim yang daftar lewat web akan tertimpa.', 'Impor', true)) { const r = await act('Mengimpor…', () => BSR.call('imporEstafetLama')); if (r) { S.est = r; siapkan(); toast(r.length + ' tim diimpor.', 'ok'); } } };
     $('#simpan-api').onclick = () => { BSR.setApiUrl($('#api').value); toast('Alamat disimpan. Silakan keluar lalu masuk lagi.', 'ok'); };
-    $('#ganti-pin').onclick = async () => { const p = $('#pin-baru').value; if (p.length < 4) { toast('PIN minimal 4 karakter.', 'err'); return; } if (await act('Mengganti PIN…', () => BSR.call('gantiPin', { pin: p }))) { $('#pin-baru').value = ''; toast('PIN diganti. Bagikan PIN baru ke panitia.', 'ok'); } };
+    $('#ganti-pin').onclick = async () => {
+      const p = $('#pin-baru').value;
+      if (p.length < 6) { toast('PIN minimal 6 karakter.', 'err'); return; }
+      if (!(await konfirmasi('Ganti PIN panitia', 'PIN lama tidak berlaku lagi dan <b>semua perangkat lain langsung keluar</b>. Bagikan PIN baru hanya ke panitia yang masih bertugas.', 'Ganti PIN'))) return;
+      const r = await act('Mengganti PIN…', () => BSR.call('gantiPin', { pin: p }));
+      if (r) {
+        if (r.token) BSR.setToken(r.token);
+        $('#pin-baru').value = ''; if (S.aman) { S.aman.pinDiubah = Date.now(); S.aman.pinUmurHari = 0; S.aman.pinPerluGanti = false; }
+        toast('PIN diganti. Perangkat lain sudah dikeluarkan.', 'ok');
+      }
+    };
+    let LOG = [];
+    const gambarLog = () => {
+      const q = ($('#log-q').value || '').toLowerCase();
+      const rows = LOG.filter(r => !q || (r.aksi + ' ' + r.ket + ' ' + r.oleh).toLowerCase().includes(q));
+      $('#log-isi').innerHTML = rows.length ? '<div class="table-wrap"><table class="t"><thead><tr><th>Waktu</th><th>Aksi</th><th>Keterangan</th><th>Oleh</th></tr></thead><tbody>' +
+        rows.map(r => '<tr><td class="nowrap small">' + esc(new Date(r.waktu).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })) + '</td><td><span class="badge">' + esc(r.aksi) + '</span></td><td class="small">' + esc(r.ket) + '</td><td class="small">' + esc(r.oleh) + '</td></tr>').join('') +
+        '</tbody></table></div>' : kosong(LOG.length ? 'Tidak ada yang cocok.' : 'Belum ada catatan.');
+    };
+    $('#log-muat').onclick = async () => { const r = await act('Memuat riwayat…', () => BSR.call('riwayat', { n: 300 })); if (r) { LOG = r; gambarLog(); } };
+    $('#log-q').oninput = () => { if (LOG.length) gambarLog(); };
     $('#tema').onclick = gantiTema;
     $('#keluar2').onclick = keluar;
   };
