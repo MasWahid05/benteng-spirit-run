@@ -112,8 +112,8 @@
 <div id="loading" class="loading hidden" role="alert"><div style="text-align:center"><div class="spinner" style="margin:auto"></div><p id="loading-msg">Memeriksa PIN…</p></div></div>
 
 <script src="assets/config.js?v=11"></script>
-<script src="assets/api.js?v=14"></script>
-<script src="assets/akun.js?v=14"></script>
+<script src="assets/api.js?v=15"></script>
+<script src="assets/akun.js?v=15"></script>
 <script>
 (function () {
   const $ = s => document.querySelector(s);
@@ -173,7 +173,7 @@
         h += '<p class="small muted" style="margin:0">Masukkan PIN panitia lomba Anda di bawah. Tautan pendaftaran atlet: <a href="daftar.html?lomba=' + encodeURIComponent(a.lomba) + '">daftar.html?lomba=' + esc(a.lomba) + '</a></p>';
         $('#sep-pin').textContent = 'PIN panitia ' + (a.nama || 'lomba Anda');
         if (help) help.textContent = 'Pertama kali masuk? PIN yang Anda ketik (min. 6 karakter) akan menjadi PIN panitia lomba Anda.';
-        h += '<a class="small" href="login.html?atur=1">Ubah nama lomba / alamat mesin</a>';
+        h += '<span class="small"><a href="login.html?atur=1">Ubah nama lomba / alamat mesin</a> · <a href="assets/panduan/Panduan-Benteng-Spirit-Run.pdf" download target="_blank" rel="noopener">Unduh panduan PDF</a></span>';
         $('#pin').focus();
       }
     } else {
@@ -194,7 +194,7 @@
     const templat = await BSR.Akun.templat().catch(() => '');
     const idT = (String(templat).match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]{20,})/) || [])[1];
     const step1 = !!a.lomba, step5 = !!(a.lomba && a.api);
-    W.innerHTML = '<div class="wiz"><p class="small" style="margin:0"><b>Pasang sistem lomba Anda (±10 menit).</b> Semua data lomba tersimpan di Google Drive Anda sendiri. Ikuti langkah berikut dari laptop/komputer.</p><ol>' +
+    W.innerHTML = '<div class="wiz"><p class="small" style="margin:0"><b>Pasang sistem lomba Anda (±10 menit).</b> Semua data lomba tersimpan di Google Drive Anda sendiri. Ikuti langkah berikut dari laptop/komputer.</p><a class="btn btn-sm" href="assets/panduan/Panduan-Benteng-Spirit-Run.pdf" download target="_blank" rel="noopener" style="justify-self:start">⬇ Unduh panduan bergambar (PDF, 18 hal.)</a><ol>' +
       '<li class="' + (step1 ? 'done' : '') + '"><b class="t">Nama lomba</b>Nama ini tampil di halaman pendaftaran atlet. Kode dipakai di tautan pendaftaran.' +
         '<label class="field"><span>Nama lomba</span><input class="input" id="w-nama" maxlength="100" placeholder="Contoh: Cikokol Fun Run 2027" value="' + esc(a.nama || '') + '"></label>' +
         '<label class="field"><span>Kode lomba (huruf kecil & tanda -)</span><input class="input" id="w-kode" maxlength="40" placeholder="cikokol-fun-run-2027" value="' + esc(a.lomba || '') + '"></label>' +
