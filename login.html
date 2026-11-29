@@ -46,6 +46,19 @@
   .akun-card .who{display:flex;gap:10px;align-items:center;font-size:.88rem}
   .akun-card .who img{width:34px;height:34px;border-radius:50%}
   .akun-card .tag{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--brand-soft);color:var(--brand);font-weight:800;font-size:.72rem;text-transform:uppercase;letter-spacing:.04em}
+  .wiz{display:grid;gap:12px}
+  .wiz ol{margin:0;padding:0;list-style:none;display:grid;gap:10px;counter-reset:w}
+  .wiz ol>li{border:1px solid var(--line);border-radius:12px;padding:12px 12px 12px 48px;position:relative;background:var(--surface-2);font-size:.88rem;counter-increment:w}
+  .wiz ol>li::before{content:counter(w);position:absolute;left:12px;top:12px;width:26px;height:26px;border-radius:7px;background:#FFD23F;color:#14110A;font-weight:800;display:grid;place-items:center;font-size:.8rem;transform:skewX(-6deg)}
+  .wiz ol>li.done::before{content:"✓";background:#3B82F6;color:#fff}
+  .wiz ol>li.lock{opacity:.45;pointer-events:none}
+  .wiz li b.t{display:block;font-size:.92rem;margin-bottom:4px}
+  .wiz li .field{margin:8px 0 0}
+  .wiz li .toolbar{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .wiz li ul{margin:6px 0 0;padding-left:18px;display:grid;gap:3px;list-style:disc}.wiz li ul li{padding:0;border:0;background:none}
+  .wiz code{background:var(--brand-soft);padding:2px 6px;border-radius:6px;font-size:.82rem;word-break:break-all}
+  .wiz .ok{color:#60A5FA;font-weight:700}
+  .wiz .err{color:#E0613F;font-weight:700}
   details{margin-top:16px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--surface)}
   summary{cursor:pointer;font-weight:700;font-size:.85rem}
   @media (max-width:860px){.wrapL{grid-template-columns:1fr}.art{min-height:auto;padding-bottom:36px}.art h1{font-size:2rem}.pts{display:none}.foot-art{display:none}}
@@ -99,8 +112,8 @@
 <div id="loading" class="loading hidden" role="alert"><div style="text-align:center"><div class="spinner" style="margin:auto"></div><p id="loading-msg">Memeriksa PIN…</p></div></div>
 
 <script src="assets/config.js?v=11"></script>
-<script src="assets/api.js?v=12"></script>
-<script src="assets/akun.js?v=12"></script>
+<script src="assets/api.js?v=13"></script>
+<script src="assets/akun.js?v=13"></script>
 <script>
 (function () {
   const $ = s => document.querySelector(s);
@@ -109,7 +122,7 @@
   if (q.get('keluar')) note('Anda sudah keluar dari panel.');
   if (q.get('pesan')) note(q.get('pesan'), 'warn');
   BSR.setDemo(false);
-  if (BSR.token() && !q.get('pesan') && !q.get('keluar')) { location.replace('panel.html'); return; }
+  if (BSR.token() && !q.get('pesan') && !q.get('keluar') && !q.get('atur')) { location.replace('panel.html'); return; }
   if (!BSR.apiUrl()) { $('#adv').open = true; note('Alamat mesin belum diatur. Isi di "Pengaturan koneksi" di bawah.', 'warn'); }
   $('#api').value = BSR.apiUrl();
   try { $('#oleh').value = localStorage.getItem('bsr_oleh') || ''; } catch (x) { }
@@ -150,16 +163,18 @@
       h += '<div><span class="tag">Super admin</span></div><a class="btn btn-brand" href="super.html">Buka panel super admin</a><p class="small muted" style="margin:0">Atau masuk ke lomba Anda sendiri dengan PIN di bawah.</p>';
     } else if (r.jenis === 'pembeli') {
       const a = r.akun;
-      h += '<div><span class="tag">Admin lomba</span> <b>' + esc(a.nama || a.lomba) + '</b>' + (a.sampai ? '<br><span class="small muted">Aktif sampai ' + tgl(a.sampai) + '</span>' : '') + '</div>';
-      if (a.api) {
+      h += '<div><span class="tag">Admin lomba</span> <b>' + esc(a.nama || a.lomba || 'Lomba baru') + '</b>' + (a.sampai ? '<br><span class="small muted">Aktif sampai ' + tgl(a.sampai) + '</span>' : '') + '</div>';
+      if (!a.api || !a.lomba || q.get('atur')) {
+        BSR.setSessionApi(null);
+        $('#f').hidden = true; $('#sep-pin').hidden = true;
+        h += '<div id="wiz"></div>';
+      } else if (a.api) {
         if (BSR.apiUrl() !== a.api) { BSR.setToken(null); BSR.setSessionApi(a.api); }
         h += '<p class="small muted" style="margin:0">Masukkan PIN panitia lomba Anda di bawah. Tautan pendaftaran atlet: <a href="daftar.html?lomba=' + encodeURIComponent(a.lomba) + '">daftar.html?lomba=' + esc(a.lomba) + '</a></p>';
         $('#sep-pin').textContent = 'PIN panitia ' + (a.nama || 'lomba Anda');
         if (help) help.textContent = 'Pertama kali masuk? PIN yang Anda ketik (min. 6 karakter) akan menjadi PIN panitia lomba Anda.';
+        h += '<a class="small" href="login.html?atur=1">Ubah nama lomba / alamat mesin</a>';
         $('#pin').focus();
-      } else {
-        h += '<p class="note warn small" style="margin:0">Sistem lomba Anda sedang disiapkan admin. Anda akan dikabari lewat WhatsApp setelah siap.</p>';
-        $('#f').hidden = true; $('#sep-pin').hidden = true;
       }
     } else {
       BSR.setSessionApi(null);
@@ -167,7 +182,73 @@
     }
     h += '<button class="btn btn-ghost btn-sm" id="g-keluar" type="button" style="justify-self:start">Ganti akun Google</button></div>';
     box.innerHTML = h;
+    if ($('#wiz')) wizard(r.akun, r.user);
     $('#g-keluar').onclick = async () => { await BSR.Akun.keluar(); BSR.setSessionApi(null); BSR.setToken(null); location.replace('login.html'); };
+  }
+  /* ---- panduan pemasangan sistem lomba oleh pembeli sendiri ---- */
+  async function wizard(a, u) {
+    const W = $('#wiz');
+    const C = window.BSR_CONFIG || {};
+    const wa = t => 'https://wa.me/' + (C.waAdmin || '') + '?text=' + encodeURIComponent(t);
+    const bantu = wa('Halo Kak Wahid, saya butuh bantuan memasang Sistem Perlombaan Benteng Spirit Run.\n\nEmail: ' + (u.email || '') + '\nNama lomba: ' + (a.nama || '-') + '\nKendala di langkah: ');
+    const templat = await BSR.Akun.templat().catch(() => '');
+    const idT = (String(templat).match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]{20,})/) || [])[1];
+    const step1 = !!a.lomba, step5 = !!(a.lomba && a.api);
+    W.innerHTML = '<div class="wiz"><p class="small" style="margin:0"><b>Pasang sistem lomba Anda (±10 menit).</b> Semua data lomba tersimpan di Google Drive Anda sendiri. Ikuti langkah berikut dari laptop/komputer.</p><ol>' +
+      '<li class="' + (step1 ? 'done' : '') + '"><b class="t">Nama lomba</b>Nama ini tampil di halaman pendaftaran atlet. Kode dipakai di tautan pendaftaran.' +
+        '<label class="field"><span>Nama lomba</span><input class="input" id="w-nama" maxlength="100" placeholder="Contoh: Cikokol Fun Run 2027" value="' + esc(a.nama || '') + '"></label>' +
+        '<label class="field"><span>Kode lomba (huruf kecil & tanda -)</span><input class="input" id="w-kode" maxlength="40" placeholder="cikokol-fun-run-2027" value="' + esc(a.lomba || '') + '"></label>' +
+        '<label class="field"><span>No. WhatsApp panitia</span><input class="input" id="w-wa" inputmode="tel" maxlength="30" placeholder="08…" value="' + esc(a.kontak || '') + '"></label>' +
+        '<div class="toolbar"><button class="btn btn-brand btn-sm" type="button" id="w-simpan">' + (step1 ? 'Simpan perubahan' : 'Simpan nama lomba') + '</button><span id="w-m1" class="small"></span></div></li>' +
+      '<li class="' + (step1 ? '' : 'lock') + '"><b class="t">Buat salinan spreadsheet sistem</b>Salinan dibuat di Google Drive Anda, lengkap dengan mesinnya.' +
+        '<div class="toolbar">' + (idT ? '<a class="btn btn-brand btn-sm" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/' + idT + '/copy">Buat salinan</a>' : '<span class="small err">Templat belum tersedia — hubungi admin.</span>') + '</div>' +
+        '<ul class="small muted"><li>Tekan <b>Buat salinan</b>, beri nama lomba Anda.</li><li>Biarkan spreadsheet itu tetap terbuka untuk langkah berikutnya.</li></ul></li>' +
+      '<li class="' + (step1 ? '' : 'lock') + '"><b class="t">Ikat spreadsheet ke lomba Anda</b>' +
+        '<ul class="small"><li>Di spreadsheet salinan, tunggu beberapa detik sampai muncul menu <b>Benteng Spirit Run</b> di bagian atas (muat ulang halaman bila belum ada).</li>' +
+        '<li>Pilih <b>Benteng Spirit Run › Siapkan untuk lomba baru…</b></li>' +
+        '<li>Google meminta izin: pilih akun Anda → <b>Lanjutan</b> → <b>Buka … (tidak aman)</b> → <b>Izinkan</b>. Ini wajar: skrip berjalan di akun Anda sendiri, bukan aplikasi pihak lain.</li>' +
+        '<li>Ulangi menu yang sama, lalu tempel kode ini:</li></ul>' +
+        '<div class="toolbar"><code id="w-kode-tampil">' + esc(a.lomba || '—') + '</code><button class="btn btn-sm" type="button" id="w-salin">Salin kode</button></div></li>' +
+      '<li class="' + (step1 ? '' : 'lock') + '"><b class="t">Aktifkan mesin (deploy)</b>' +
+        '<ul class="small"><li>Menu <b>Ekstensi › Apps Script</b>.</li><li>Kanan atas: <b>Terapkan › Deployment baru</b>.</li><li>Ikon roda gigi → pilih <b>Aplikasi web</b>.</li>' +
+        '<li><b>Jalankan sebagai: Saya</b> · <b>Yang memiliki akses: Siapa saja</b> → <b>Terapkan</b>.</li><li>Salin <b>URL aplikasi web</b> (berakhiran <code>/exec</code>).</li></ul></li>' +
+      '<li class="' + (step5 ? 'done' : step1 ? '' : 'lock') + '"><b class="t">Hubungkan ke panel</b>' +
+        '<label class="field"><span>URL aplikasi web (/exec)</span><input class="input" id="w-api" placeholder="https://script.google.com/macros/s/…/exec" value="' + esc(a.api || '') + '"></label>' +
+        '<div class="toolbar"><button class="btn btn-brand btn-sm" type="button" id="w-hub">Periksa & hubungkan</button></div><div id="w-m5" class="small" style="margin-top:6px"></div></li>' +
+      '</ol>' +
+      (step5 ? '<a class="btn" href="login.html">Selesai — masuk dengan PIN</a>' : '') +
+      '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="' + bantu + '">Kesulitan? Minta dibantu admin lewat WhatsApp</a></div>';
+    let kodeManual = !!a.lomba;
+    $('#w-nama').oninput = () => { if (!kodeManual) $('#w-kode').value = BSR.slug($('#w-nama').value); };
+    $('#w-kode').oninput = () => { kodeManual = true; };
+    $('#w-salin').onclick = async () => { try { await navigator.clipboard.writeText(a.lomba); $('#w-salin').textContent = 'Tersalin ✓'; } catch (x) { prompt('Salin kode lomba:', a.lomba); } };
+    $('#w-simpan').onclick = async e => {
+      const b = e.currentTarget; b.disabled = true; $('#w-m1').textContent = 'Menyimpan…'; $('#w-m1').className = 'small';
+      try {
+        const kodeBaru = BSR.slug($('#w-kode').value || $('#w-nama').value);
+        // kode berubah → mesin lama harus diikat ulang (langkah 3 & 5)
+        await BSR.Akun.aturLomba(a, { nama: $('#w-nama').value, lomba: kodeBaru, kontak: $('#w-wa').value, api: kodeBaru === a.lomba ? (a.api || '') : '' });
+        wizard(a, u);
+      } catch (err) { $('#w-m1').textContent = err.message; $('#w-m1').className = 'small err'; b.disabled = false; }
+    };
+    $('#w-hub').onclick = async e => {
+      const b = e.currentTarget, m = $('#w-m5'), url = $('#w-api').value.trim();
+      const tulis = (t, c) => { m.innerHTML = t; m.className = 'small ' + (c || ''); };
+      if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)) { tulis('Tempel URL yang diawali https://script.google.com/ dan berakhiran /exec.', 'err'); return; }
+      b.disabled = true; tulis('Memeriksa mesin…');
+      try {
+        const j = await BSR.cekMesin(url);
+        if (!j.versi) throw new Error('Mesin ini versi lama. Buat salinan baru dari tombol di langkah 2.');
+        if (!j.kode) throw new Error('Mesin belum diikat ke lomba Anda. Jalankan langkah 3 (menu "Siapkan untuk lomba baru…") lalu periksa lagi — tidak perlu deploy ulang.');
+        if (j.kode !== a.lomba) throw new Error('Mesin terikat ke kode "' + j.kode + '", padahal kode lomba Anda "' + a.lomba + '". Jalankan lagi menu "Siapkan untuk lomba baru…" dengan kode yang benar.');
+        await BSR.Akun.aturLomba(a, { nama: a.nama, lomba: a.lomba, api: url });
+        const l = (await BSR.cekMesin(url)).lisensi || {};
+        if (!l.ok) throw new Error('Mesin terhubung, tetapi masa aktif belum terbaca (' + (l.alasan || '-') + '). Tunggu 1 menit lalu tekan lagi.');
+        BSR.setToken(null); BSR.setSessionApi(url);
+        tulis('<span class="ok">Berhasil terhubung!</span> Sekarang buat PIN panitia Anda.');
+        setTimeout(() => location.replace('login.html'), 1200);
+      } catch (err) { tulis(esc(err.message), 'err'); b.disabled = false; }
+    };
   }
   $('#g-masuk').onclick = async () => {
     $('#g-masuk').disabled = true;

@@ -62,23 +62,62 @@
     async simpan(a) {
       await load(); const { F, db } = fb;
       a.email = String(a.email || '').trim().toLowerCase();
-      a.lomba = slug(a.lomba || a.nama);
+      a.lomba = slug(a.lomba);   // boleh kosong: pembeli mengisinya sendiri
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a.email)) throw new Error('Email tidak valid.');
-      if (!a.lomba) throw new Error('Nama lomba wajib diisi.');
       if (a.api && !/^https:\/\/script\.google\.com\/.+\/exec$/.test(a.api)) throw new Error('Alamat mesin harus URL Apps Script berakhiran /exec.');
       const lama = await F.getDoc(F.doc(db, 'bsr_admins', a.email));
       const prev = lama.exists() ? lama.data() : null;
       // kode lomba harus unik antar pembeli
-      const sama = await F.getDocs(F.query(F.collection(db, 'bsr_admins'), F.where('lomba', '==', a.lomba)));
-      if (sama.docs.some(d => d.id !== a.email)) throw new Error('Kode lomba "' + a.lomba + '" sudah dipakai. Ganti kodenya.');
+      if (a.lomba) {
+        const sama = await F.getDocs(F.query(F.collection(db, 'bsr_admins'), F.where('lomba', '==', a.lomba)));
+        if (sama.docs.some(d => d.id !== a.email)) throw new Error('Kode lomba "' + a.lomba + '" sudah dipakai. Ganti kodenya.');
+      }
       const data = { email: a.email, nama: a.nama || '', kontak: a.kontak || '', lomba: a.lomba, api: a.api || '', aktif: a.aktif !== false, sampai: a.sampai ? Math.round(a.sampai) : null, dibuat: (prev && prev.dibuat) || Date.now(), diubah: Date.now() };
       await F.setDoc(F.doc(db, 'bsr_admins', a.email), data);
       if (prev && prev.lomba && prev.lomba !== a.lomba) await F.deleteDoc(F.doc(db, 'bsr_lomba', prev.lomba)).catch(() => { });
       // data publik untuk halaman pendaftaran daftar.html?lomba=kode (tanpa email)
-      // mesin Apps Script juga membaca dokumen ini untuk memeriksa masa aktif (aktif & sampai)
-      if (data.aktif && data.api) await F.setDoc(F.doc(db, 'bsr_lomba', data.lomba), { nama: data.nama, api: data.api, aktif: true, sampai: data.sampai ? Math.round(data.sampai) : null });
-      else await F.deleteDoc(F.doc(db, 'bsr_lomba', data.lomba)).catch(() => { });
+      // mesin Apps Script juga membaca dokumen ini untuk memeriksa masa aktif (aktif & sampai).
+      // Dinonaktifkan = aktif:false (bukan dihapus) agar kode tetap milik pembeli ini.
+      if (data.lomba) await F.setDoc(F.doc(db, 'bsr_lomba', data.lomba), { nama: data.nama, api: data.api, aktif: data.aktif, sampai: data.sampai }, { merge: true });
       return data;
+    },
+    async templat() {
+      await load(); const { F, db } = fb;
+      const s = await F.getDoc(F.doc(db, 'bsr_umum', 'templat')).catch(() => null);
+      return s && s.exists() ? s.data().url || '' : '';
+    },
+    async setTemplat(url) {
+      await load(); const { F, db } = fb;
+      await F.setDoc(F.doc(db, 'bsr_umum', 'templat'), { url: url || '', diubah: Date.now() });
+    },
+
+    /* ---- pembeli: mengatur nama lomba, kode, dan mesinnya sendiri ---- */
+    async aturLomba(akun, x) {
+      await load(); const { F, db } = fb;
+      const u = fb.auth.currentUser; if (!u) throw new Error('Masuk dengan Google dulu.');
+      const email = (u.email || '').toLowerCase();
+      const nama = String(x.nama || '').trim().slice(0, 100);
+      const kode = slug(x.lomba || nama);
+      const api = String(x.api || '').trim();
+      if (!nama) throw new Error('Nama lomba wajib diisi.');
+      if (!kode || kode.length < 3) throw new Error('Kode lomba minimal 3 huruf/angka.');
+      if (api && !/^https:\/\/script\.google\.com\/.+\/exec$/.test(api)) throw new Error('Alamat mesin harus URL Apps Script berakhiran /exec.');
+      const ada = await F.getDoc(F.doc(db, 'bsr_lomba', kode));
+      if (ada.exists()) {
+        const o = ada.data().uid || null;
+        if (o ? o !== u.uid : akun.lomba !== kode) throw new Error('Kode "' + kode + '" sudah dipakai lomba lain. Ganti kodenya, misalnya tambahkan tahun atau nama kota.');
+      }
+      const b = F.writeBatch(db);
+      b.set(F.doc(db, 'bsr_lomba', kode), { nama, api, uid: u.uid, aktif: true, sampai: akun.sampai == null ? null : akun.sampai });
+      if (akun.lomba && akun.lomba !== kode) {
+        const lama = await F.getDoc(F.doc(db, 'bsr_lomba', akun.lomba)).catch(() => null);
+        if (lama && lama.exists() && lama.data().uid === u.uid) b.delete(F.doc(db, 'bsr_lomba', akun.lomba));
+      }
+      const ubah = { nama, lomba: kode, api, diubah: Date.now() };
+      if (x.kontak != null) ubah.kontak = String(x.kontak).trim().slice(0, 30);
+      b.update(F.doc(db, 'bsr_admins', email), ubah);
+      await b.commit();
+      return Object.assign(akun, ubah);
     },
     async hapus(email) {
       await load(); const { F, db } = fb;

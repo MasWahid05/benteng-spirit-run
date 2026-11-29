@@ -44,6 +44,7 @@
   .hint{font-size:.78rem;color:var(--muted);margin:4px 0 0}
   .gate{max-width:480px;margin:12vh auto;text-align:center}
   .setup{border-top:1px dashed var(--line);padding-top:10px;margin-top:4px;display:grid;gap:10px}
+  .setup[hidden]{display:none}
   .setup ol{margin:0;padding-left:20px;display:grid;gap:10px;font-size:.88rem}
   .setup li .toolbar{margin-top:6px}
   .cek{font-size:.82rem;border-radius:10px;padding:8px 10px;background:var(--surface);border:1px solid var(--line)}
@@ -63,8 +64,8 @@
 <div id="toasts" class="toasts" aria-live="polite"></div>
 
 <script src="assets/config.js?v=11"></script>
-<script src="assets/api.js?v=12"></script>
-<script src="assets/akun.js?v=12"></script>
+<script src="assets/api.js?v=13"></script>
+<script src="assets/akun.js?v=13"></script>
 <script>
 (function () {
   try { const t = localStorage.getItem('bsr_tema'); if (t) document.documentElement.dataset.theme = t; } catch (e) { }
@@ -74,7 +75,7 @@
   const toast = (t, k) => { const d = document.createElement('div'); d.className = 'toast ' + (k || ''); d.textContent = t; $('#toasts').appendChild(d); setTimeout(() => d.remove(), 3500); };
   const root = $('#root');
   const base = location.origin + location.pathname.replace(/[^/]*$/, '');
-  let daftar = [], edit = null;
+  let daftar = [], edit = null, TEMPLAT = '';
 
   $('#keluar').onclick = async () => { await BSR.Akun.keluar(); location.replace('login.html'); };
 
@@ -101,39 +102,38 @@
   function tampil() {
     root.innerHTML =
       '<span class="small muted">Masuk sebagai ' + esc(BSR.Akun.user.email) + '</span><h1 class="t">Admin lomba (pembeli)</h1>' +
-      '<p class="muted" style="margin:0;max-width:70ch">Setelah pembeli konfirmasi pembayaran di WhatsApp, daftarkan email Google-nya di sini. Pembeli masuk lewat <b>Masuk dengan Google</b> dan langsung mendapat panel lombanya sendiri. Data lombanya disimpan di spreadsheet terpisah, tidak tercampur dengan lomba Anda.</p>' +
+      '<p class="muted" style="margin:0;max-width:70ch">Setelah pembeli membayar, cukup daftarkan <b>email Google</b> dan masa aktifnya di sini. Pembeli masuk lewat <b>Masuk dengan Google</b>, lalu mengisi nama lomba dan memasang sistemnya sendiri lewat panduan di web (data lomba tersimpan di Google Drive mereka).</p>' +
       '<div class="stat" id="stat"></div>' +
       '<div class="grid2">' +
       '<form class="cardS" id="f"><h2 id="f-judul">Tambah admin lomba</h2>' +
       '<label class="field"><span>Email Google pembeli</span><input class="input" id="email" type="email" required placeholder="nama@gmail.com"></label>' +
-      '<label class="field"><span>Nama lomba / penyelenggara</span><input class="input" id="nama" required placeholder="Contoh: Cikokol Fun Run 2027"></label>' +
-      '<div class="row2"><label class="field"><span>Kode lomba (untuk tautan)</span><input class="input" id="lomba" placeholder="otomatis dari nama"></label>' +
+      '<label class="field"><span>Nama pembeli / lomba <span class="muted">(opsional — diisi pembeli)</span></span><input class="input" id="nama" placeholder="Boleh dikosongkan"></label>' +
+      '<div class="row2"><label class="field"><span>Kode lomba <span class="muted">(opsional)</span></span><input class="input" id="lomba" placeholder="diisi pembeli"></label>' +
       '<label class="field"><span>No. WhatsApp pembeli</span><input class="input" id="kontak" inputmode="tel" placeholder="08…"></label></div>' +
-      '<label class="field"><span>Alamat mesin Apps Script lomba ini (URL /exec)</span><input class="input" id="api" placeholder="https://script.google.com/macros/s/…/exec"><p class="hint">Boleh dikosongkan dulu. Pembeli melihat "sedang disiapkan" sampai alamat diisi.</p></label>' +
+      '<details style="margin:4px 0 10px"><summary class="small">Alamat mesin (hanya bila Anda yang memasangkan)</summary><label class="field" style="margin-top:8px"><span>URL /exec</span><input class="input" id="api" placeholder="https://script.google.com/macros/s/…/exec"><p class="hint">Biasanya kosong: pembeli memasang mesinnya sendiri lewat panduan di halaman masuk.</p></label></details>' +
       '<div class="row2"><label class="field"><span>Masa aktif</span><select class="input" id="masa"><option value="1">1 bulan</option><option value="3" selected>3 bulan</option><option value="6">6 bulan</option><option value="12">12 bulan</option><option value="0">Tanpa batas</option><option value="-1">Tetap (tidak diubah)</option></select></label>' +
       '<label class="field"><span>Status</span><select class="input" id="aktif"><option value="1">Aktif</option><option value="0">Nonaktif</option></select></label></div>' +
       '<div class="toolbar" style="margin-top:6px"><button class="btn btn-brand" id="simpan">Simpan</button><button class="btn btn-ghost" type="button" id="batal" hidden>Batal edit</button></div></form>' +
       '<div><div class="cardS"><h2>Daftar admin lomba</h2><input class="input" id="q" placeholder="Cari email / nama lomba" style="margin-bottom:12px"><div id="list"><p class="muted">Memuat…</p></div></div>' +
-      '<div class="cardS guide"><h2>Templat lomba kosong</h2><p class="hint" style="margin:0 0 8px">Link spreadsheet templat kosong milik Anda (tanpa data atlet). Disimpan hanya di browser ini, tidak di web publik.</p>' +
+      '<div class="cardS guide"><h2>Templat lomba kosong</h2><p class="hint" style="margin:0 0 8px">Link spreadsheet templat kosong (tanpa data atlet) yang disalin pembeli lewat panduan. Hanya bisa dilihat admin lomba yang aktif, tidak tercantum di web publik. Atur berbagi templat: <b>Siapa saja yang memiliki link › Pelihat</b>.</p>' +
       '<div class="toolbar"><input class="input" id="templat" placeholder="https://docs.google.com/spreadsheets/d/…" style="flex:1;min-width:200px"><button class="btn btn-sm" type="button" id="simpan-templat">Simpan</button></div>' +
       '<hr style="border:0;border-top:1px solid var(--line);margin:14px 0"><div class="toolbar"><button class="btn btn-sm" type="button" id="sinkron">Sinkronkan masa aktif ke semua mesin</button></div><p class="hint">Tekan sekali setelah pembaruan ini, agar mesin pembeli lama ikut membaca masa aktif. Selanjutnya otomatis setiap kali Anda menyimpan.</p></div>' +
       '<details class="cardS guide"><summary><b>Cara menyiapkan mesin lomba untuk pembeli (±5 menit)</b></summary><ol>' +
-      '<li><b>Sekali saja:</b> siapkan spreadsheet templat kosong (salinan lomba Anda tanpa data atlet, bukti bayar, dan tab APP_), tempel <code>Code.gs</code> versi terbaru di Apps Script-nya, lalu simpan link-nya di kartu "Templat lomba kosong".</li>' +
-      '<li>Tambahkan pembeli di formulir kiri (URL mesin dikosongkan dulu), lalu tekan <b>Siapkan mesin</b> di kartunya dan ikuti 4 langkahnya: buat salinan → menu <b>Benteng Spirit Run › Siapkan untuk lomba baru</b> + tempel kode → deploy → tempel URL & cek.</li>' +
+      '<li><b>Sekali saja:</b> siapkan spreadsheet templat kosong (salinan lomba Anda tanpa data atlet, bukti bayar, dan tab APP_), tempel <code>Code.gs</code> versi terbaru di Apps Script-nya, bagikan sebagai <b>siapa saja yang memiliki link › Pelihat</b>, lalu simpan link-nya di kartu "Templat lomba kosong".</li>' +
+      '<li>Untuk tiap pembeli: cukup isi <b>email</b> + masa aktif, Simpan, lalu <b>Kirim info ke WhatsApp</b>. Pembeli masuk dengan Google dan mengikuti panduan 5 langkah: nama lomba → buat salinan → menu Siapkan + kode → deploy → tempel URL.</li>' +
+      '<li>Bila pembeli kesulitan, tombol <b>Bantu pasang</b> di kartunya berisi langkah yang sama untuk Anda kerjakan.</li>' +
       '<li>Menu "Siapkan" menolak spreadsheet yang masih berisi data pendaftar, menghapus PIN lama, dan mengikat mesin ke kode lomba. Mesin lalu menutup panel & pendaftaran sendiri saat masa aktif habis atau akun dinonaktifkan (paling lambat 10 menit).</li>' +
-      '<li>Bila pembeli perlu membuka spreadsheet-nya, bagikan sebagai <b>Pelihat (Viewer)</b>, jangan Editor: editor bisa mengubah skrip dan melewati batas masa aktif. Semua rekap tetap bisa mereka unduh dari panel.</li>' +
-      '<li>Tekan <b>Kirim info ke WhatsApp</b>. Pembeli masuk dengan Google lalu membuat PIN panitia sendiri (min. 6 karakter).</li></ol></details></div>' +
+      '<li>Catatan: karena spreadsheet & skrip milik pembeli, pembeli yang paham teknis bisa mengubah skripnya. Login Google di web tetap terkunci saat masa aktif habis.</li>' +
+      '</ol></details></div>' +
       '</div>';
-    $('#nama').oninput = () => { if (!$('#lomba').dataset.manual) $('#lomba').value = BSR.slug($('#nama').value); };
     $('#lomba').oninput = () => { $('#lomba').dataset.manual = '1'; };
     $('#q').oninput = gambar;
     $('#batal').onclick = () => isiForm(null);
-    try { $('#templat').value = localStorage.getItem('bsr_templat') || ''; } catch (x) { }
-    $('#simpan-templat').onclick = () => {
+    BSR.Akun.templat().then(v => { TEMPLAT = v || ''; $('#templat').value = TEMPLAT; gambar(); }).catch(() => { });
+    $('#simpan-templat').onclick = async () => {
       const v = $('#templat').value.trim();
       if (v && !idTemplat(v)) { toast('Link harus spreadsheet Google (docs.google.com/spreadsheets/d/…)', 'err'); return; }
-      try { v ? localStorage.setItem('bsr_templat', v) : localStorage.removeItem('bsr_templat'); } catch (x) { }
-      toast('Link templat disimpan di browser ini', 'ok'); gambar();
+      try { await BSR.Akun.setTemplat(v); TEMPLAT = v; toast('Link templat disimpan', 'ok'); gambar(); } catch (err) { toast(err.message, 'err'); }
     };
     $('#sinkron').onclick = async e => {
       const b = e.currentTarget, list = daftar.filter(a => a.api);
@@ -145,7 +145,7 @@
     $('#f').onsubmit = async e => {
       e.preventDefault();
       const masa = +$('#masa').value;
-      const a = { email: $('#email').value, nama: $('#nama').value.trim(), lomba: $('#lomba').value || $('#nama').value, kontak: $('#kontak').value.trim(), api: $('#api').value.trim(), aktif: $('#aktif').value === '1' };
+      const a = { email: $('#email').value, nama: $('#nama').value.trim(), lomba: $('#lomba').value, kontak: $('#kontak').value.trim(), api: $('#api').value.trim(), aktif: $('#aktif').value === '1' };
       a.sampai = masa === -1 ? (edit ? edit.sampai : null) : masa === 0 ? null : Date.now() + masa * 30.44 * 864e5;
       $('#simpan').disabled = true;
       try { await BSR.Akun.simpan(a); toast(edit ? 'Perubahan disimpan' : 'Admin lomba ditambahkan', 'ok'); isiForm(null); await muat(); }
@@ -195,9 +195,10 @@
     if (!diam) toast('Pemeriksaan selesai');
   }
   function panelSiapkan(a) {
-    const t = (() => { try { return idTemplat(localStorage.getItem('bsr_templat')); } catch (x) { return ''; } })();
+    const t = idTemplat(TEMPLAT);
+    if (!a.lomba) return '<div class="setup" id="setup-' + idAman(a.email) + '" hidden><p class="hint" style="margin:0">Pembeli belum mengisi nama & kode lomba. Minta pembeli masuk dengan Google dan mengikuti panduan; atau isi kode lomba lewat tombol Edit bila Anda yang memasangkan.</p></div>';
     const salin = t ? '<a class="btn btn-sm btn-brand" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/' + t + '/copy">Buat salinan templat</a>' : '<span class="hint">Isi dulu link di kartu "Templat lomba kosong".</span>';
-    return '<div class="setup" id="setup-' + idAman(a.email) + '"' + (a.api ? ' hidden' : '') + '><ol>' +
+    return '<div class="setup" id="setup-' + idAman(a.email) + '" hidden><p class="hint" style="margin:0">Untuk membantu pembeli yang kesulitan. Biasanya pembeli melakukannya sendiri dari halaman masuk.</p><ol>' +
       '<li><b>Buat salinan templat</b> dan beri nama <i>' + esc(a.nama || a.lomba) + '</i>.<div class="toolbar">' + salin + '</div></li>' +
       '<li>Di salinan, muat ulang halaman lalu buka menu <b>Benteng Spirit Run › Siapkan untuk lomba baru…</b> (izinkan akses bila diminta) dan tempel kode ini:<div class="toolbar"><code>' + esc(a.lomba) + '</code><button class="btn btn-sm" type="button" data-act="kode" data-email="' + esc(a.email) + '">Salin kode</button></div></li>' +
       '<li><b>Ekstensi › Apps Script › Terapkan › Deployment baru › Aplikasi web</b>: jalankan sebagai <b>Saya</b>, akses <b>Siapa saja</b>. Salin URL <code>/exec</code>.</li>' +
@@ -222,14 +223,18 @@
   function status(a) {
     if (a.aktif === false) return ['off', 'Nonaktif'];
     if (a.sampai && a.sampai < Date.now()) return ['off', 'Habis'];
-    if (!a.api) return ['wait', 'Disiapkan'];
+    if (!a.lomba) return ['wait', 'Menunggu pembeli'];
+    if (!a.api) return ['wait', 'Sedang dipasang'];
     return ['ok', 'Aktif'];
   }
   function waInfo(a) {
     const no = String(a.kontak || '').replace(/\D/g, '').replace(/^0/, '62');
-    const msg = 'Halo, akun admin lomba *' + (a.nama || a.lomba) + '* di Sistem Perlombaan Benteng Spirit Run sudah aktif.' +
+    const msg = (a.api ? 'Halo, akun admin lomba *' + (a.nama || a.lomba) + '* di Sistem Perlombaan Benteng Spirit Run sudah aktif.' +
       '\n\n1. Masuk panel: ' + base + 'login.html\n   Tekan "Masuk dengan Google" dengan email ' + a.email + ', lalu buat PIN panitia (min. 6 karakter, jangan angka berurutan).' +
-      '\n2. Tautan pendaftaran atlet: ' + base + 'daftar.html?lomba=' + a.lomba +
+      '\n2. Tautan pendaftaran atlet: ' + base + 'daftar.html?lomba=' + a.lomba
+      : 'Halo, terima kasih sudah membeli Sistem Perlombaan Benteng Spirit Run. Akun Anda sudah aktif.' +
+      '\n\n1. Buka ' + base + 'login.html dari laptop/komputer.\n2. Tekan "Masuk dengan Google" dengan email ' + a.email + '.\n3. Ikuti panduan pemasangan di layar (±10 menit): isi nama lomba, buat salinan spreadsheet, lalu hubungkan.' +
+      '\n\nSemua data lomba tersimpan di Google Drive Anda sendiri. Bila kesulitan, balas pesan ini.') +
       (a.sampai ? '\n\nMasa aktif sampai ' + tgl(a.sampai) + '.' : '') + '\n\nTerima kasih!';
     return 'https://wa.me/' + no + '?text=' + encodeURIComponent(msg);
   }
@@ -242,12 +247,12 @@
     $('#list').innerHTML = rows.length ? rows.map(a => {
       const s = status(a);
       return '<div class="buyer"><div class="h"><div><b>' + esc(a.nama || a.lomba) + '</b><br><span class="small muted">' + esc(a.email) + (a.kontak ? ' · ' + esc(a.kontak) : '') + '</span></div><span class="pill ' + s[0] + '">' + s[1] + '</span></div>' +
-        '<div class="small muted">' + (a.sampai ? 'Aktif sampai ' + tgl(a.sampai) : 'Tanpa batas waktu') + ' · tautan daftar: <code>daftar.html?lomba=' + esc(a.lomba) + '</code></div>' +
+        '<div class="small muted">' + (a.sampai ? 'Aktif sampai ' + tgl(a.sampai) : 'Tanpa batas waktu') + (a.lomba ? ' · tautan daftar: <code>daftar.html?lomba=' + esc(a.lomba) + '</code>' : ' · nama lomba belum diisi pembeli') + '</div>' +
         '<div class="toolbar"><button class="btn btn-sm" data-act="edit" data-email="' + esc(a.email) + '">Edit</button>' +
-        '<button class="btn btn-sm' + (a.api ? '' : ' btn-brand') + '" data-act="siapkan" data-email="' + esc(a.email) + '">Siapkan mesin</button>' +
+        (a.api ? '' : '<button class="btn btn-sm" data-act="siapkan" data-email="' + esc(a.email) + '">Bantu pasang</button>') +
         (a.api ? '<button class="btn btn-sm" data-act="cek" data-email="' + esc(a.email) + '">Cek mesin</button>' : '') +
-        (a.kontak && a.api ? '<a class="btn btn-sm btn-brand" target="_blank" rel="noopener" href="' + esc(waInfo(a)) + '">Kirim info ke WhatsApp</a>' : '') +
-        (a.api ? '<button class="btn btn-sm" data-act="salin" data-email="' + esc(a.email) + '">Salin tautan daftar</button>' : '') +
+        (a.kontak ? '<a class="btn btn-sm btn-brand" target="_blank" rel="noopener" href="' + esc(waInfo(a)) + '">Kirim info ke WhatsApp</a>' : '') +
+        (a.api && a.lomba ? '<button class="btn btn-sm" data-act="salin" data-email="' + esc(a.email) + '">Salin tautan daftar</button>' : '') +
         '<button class="btn btn-sm btn-ghost" data-act="hapus" data-email="' + esc(a.email) + '">Hapus</button></div>' +
         '<div class="cek" id="cek-' + idAman(a.email) + '"' + (hasilCek[a.email] ? '>' + hasilCek[a.email] : ' hidden>') + '</div>' +
         panelSiapkan(a) + '</div>';

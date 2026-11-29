@@ -270,10 +270,10 @@ function menuSiapkanLomba() {
     ui.alert('Dibatalkan', 'Spreadsheet ini masih berisi data pendaftar. Siapkan lomba baru hanya dari SALINAN TEMPLAT KOSONG, jangan dari spreadsheet lomba yang berisi data atlet.', ui.ButtonSet.OK);
     return;
   }
-  const r = ui.prompt('Siapkan untuk lomba baru', 'Tempel KODE LOMBA dari panel super admin (contoh: cikokol-fun-run-2027):', ui.ButtonSet.OK_CANCEL);
+  const r = ui.prompt('Siapkan untuk lomba baru', 'Tempel KODE LOMBA dari halaman panduan di web (contoh: cikokol-fun-run-2027):', ui.ButtonSet.OK_CANCEL);
   if (r.getSelectedButton() !== ui.Button.OK) return;
   const kode = String(r.getResponseText() || '').trim().toLowerCase();
-  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(kode)) { ui.alert('Kode lomba tidak valid. Salin persis dari panel super admin.'); return; }
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(kode)) { ui.alert('Kode lomba tidak valid. Salin persis dari halaman panduan di web.'); return; }
   const props = PropertiesService.getScriptProperties();
   ['ADMIN_PIN', 'PIN_VER', 'PIN_DIUBAH', 'LISENSI_TERAKHIR'].forEach(k => props.deleteProperty(k));
   props.setProperty('KODE_LOMBA', kode);
@@ -287,7 +287,7 @@ function menuSiapkanLomba() {
     'PIN lama dihapus (pembeli membuat PIN sendiri) dan mesin diikat ke kode lomba ini.\n\n' +
     'Status masa aktif: ' + teksLisensi_(l) + '\n\n' +
     'Langkah berikutnya:\n1. Terapkan › Deployment baru › Aplikasi web (Jalankan sebagai: Saya, Akses: Siapa saja).\n' +
-    '2. Salin URL /exec ke kartu pembeli di panel super admin, Simpan, lalu tekan "Cek mesin".', ui.ButtonSet.OK);
+    '2. Salin URL /exec, kembali ke halaman panduan di web, lalu tempel di langkah 5 "Hubungkan ke panel".', ui.ButtonSet.OK);
 }
 
 function menuCekLisensi() {
@@ -298,7 +298,7 @@ function menuCekLisensi() {
 function teksLisensi_(l) {
   if (l.bebas) return 'Tanpa batas.';
   if (l.ok) return 'AKTIF' + (l.sampai ? ' sampai ' + Utilities.formatDate(new Date(l.sampai), tz_(), 'd MMM yyyy') : ' tanpa batas') + (l.sementara ? ' (sementara, daftar akun tidak terjangkau)' : '') + '.';
-  return { habis: 'HABIS', dinonaktifkan: 'NONAKTIF', 'tidak-terdaftar': 'BELUM TERDAFTAR — wajar sebelum URL /exec disimpan di panel super admin.' }[l.alasan] || 'TIDAK AKTIF';
+  return { habis: 'HABIS', dinonaktifkan: 'NONAKTIF', 'tidak-terdaftar': 'BELUM TERDAFTAR — simpan dulu nama lomba di halaman panduan web, lalu cek lagi.' }[l.alasan] || 'TIDAK AKTIF';
 }
 
 /* ------------------------------------------------------------------ */
