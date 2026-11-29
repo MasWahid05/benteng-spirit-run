@@ -25,6 +25,9 @@ const PIN_MIN = 6;    // panjang minimal PIN baru
 const FB_PROJECT = 'coach-planner-8a3ec';
 const FB_KEY = 'AIzaSyCW1NMcaLLcvfKlJKObPoEzg3JJudhm8LQ';
 const WA_PEMILIK = '0812-1897-0872';
+const WEB_URL = 'https://benteng-spirit-run.vercel.app/';
+const SHEET_EST_FORM = 'Form Estafet';
+const SHEET_PANDUAN = 'PANDUAN';
 const SHEET_DAFTAR = 'Form Responses 1';
 const SHEET_REF = 'REFERENSI NOMOR DADA';
 const SHEET_ESTAFET_LAMA = 'ESTAFET';
@@ -44,7 +47,7 @@ function doGet() {
   const l = lisensi_(true);
   return json_({ ok: true, app: 'BSR', versi: VERSI, kode: l.kode, lisensi: l, data: publikInfo_() });
 }
-const VERSI = '2026.11.29';
+const VERSI = '2026.11.29b';
 
 function doPost(e) {
   let out;
@@ -108,6 +111,7 @@ const PUBLIK = {
 const ADMIN = {
   muat: () => ({
     keamanan: infoKeamanan_(),
+    lomba: infoLomba_(),
     pengaturan: pengaturan_(),
     pendaftar: bacaPendaftar_(),
     estafet: bacaEstafet_(),
@@ -124,6 +128,10 @@ const ADMIN = {
     simpanPengaturan_(Object.assign({}, lama, d));
     const beda = Object.keys(d).filter(k => k !== 'baju_kloter1' && JSON.stringify(d[k]) !== JSON.stringify(lama[k]));
     if (beda.length) log_('pengaturan', 'Diubah: ' + beda.join(', '));
+    // pilihan kategori/ukuran & info bayar di Google Form ikut diperbarui
+    if (beda.some(k => ['kategori', 'kategori_estafet', 'ukuran', 'info_bayar', 'biaya', 'nama_acara', 'tanggal', 'lokasi'].indexOf(k) >= 0)) {
+      try { aturForm_({ perbaruiPilihan: true, diam: true, hanyaOtomatis: true }); } catch (e) { log_('aturForm', 'Gagal memperbarui form: ' + e.message); }
+    }
     return pengaturan_();
   },
   gantiPin: d => gantiPin_(d),
@@ -199,6 +207,8 @@ function gantiPin_(d) {
   return { token: buatToken_(OLEH_) };   // perangkat yang mengganti tetap masuk
 }
 
+function infoLomba_() { return { kode: kodeLomba_(), linkDaftar: linkDaftar_() }; }
+
 function infoKeamanan_() {
   const t = Number(PropertiesService.getScriptProperties().getProperty('PIN_DIUBAH') || 0);
   const umur = t ? Math.floor((Date.now() - t) / 864e5) : null;
@@ -227,7 +237,7 @@ function lisensi_(paksa) {
       const num = x => x ? Number(x.integerValue || x.doubleValue || 0) : 0;
       const sampai = num(f.sampai) || null;
       const aktif = !(f.aktif && f.aktif.booleanValue === false);
-      h = { ok: aktif && (!sampai || sampai > Date.now()), kode: kode, sampai: sampai, alasan: !aktif ? 'dinonaktifkan' : (sampai && sampai <= Date.now()) ? 'habis' : '' };
+      h = { ok: aktif && (!sampai || sampai > Date.now()), kode: kode, sampai: sampai, nama: (f.nama && f.nama.stringValue) || '', alasan: !aktif ? 'dinonaktifkan' : (sampai && sampai <= Date.now()) ? 'habis' : '' };
     } else throw new Error('HTTP ' + code);
     props.setProperty('LISENSI_TERAKHIR', JSON.stringify(h));
   } catch (e) {
@@ -259,6 +269,7 @@ function onOpen() {
   SpreadsheetApp.getUi().createMenu('Benteng Spirit Run')
     .addItem('Siapkan untuk lomba baru…', 'menuSiapkanLomba')
     .addItem('Cek masa aktif', 'menuCekLisensi')
+    .addItem('Buat ulang Google Form yang hilang', 'menuBangunForm')
     .addSeparator()
     .addItem('Setup ulang sheet aplikasi', 'setupAplikasiWeb')
     .addToUi();
@@ -275,19 +286,32 @@ function menuSiapkanLomba() {
   const kode = String(r.getResponseText() || '').trim().toLowerCase();
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(kode)) { ui.alert('Kode lomba tidak valid. Salin persis dari halaman panduan di web.'); return; }
   const props = PropertiesService.getScriptProperties();
-  ['ADMIN_PIN', 'PIN_VER', 'PIN_DIUBAH', 'LISENSI_TERAKHIR'].forEach(k => props.deleteProperty(k));
+  ['ADMIN_PIN', 'PIN_VER', 'PIN_DIUBAH', 'LISENSI_TERAKHIR', 'FORM_AUTO'].forEach(k => props.deleteProperty(k));
+  Object.keys(props.getProperties()).filter(k => /^EST_/.test(k)).forEach(k => props.deleteProperty(k));
   props.setProperty('KODE_LOMBA', kode);
   CacheService.getScriptCache().remove('lisensi');
   // kosongkan sisa data aplikasi dari templat (pengaturan tetap, bisa diubah pembeli di panel)
-  [APP.est, APP.seri, APP.log].forEach(n => { const sh = ss_().getSheetByName(n); if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).clearContent(); });
+  [APP.set, APP.est, APP.seri, APP.log].forEach(n => { const sh = ss_().getSheetByName(n); if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).clearContent(); });
+  props.deleteProperty('FOLDER_BUKTI');
+  const l = lisensi_(true);
   setupAplikasiWeb();
   log_('siapkan', 'Diikat ke kode lomba ' + kode);
-  const l = lisensi_(true);
+  SpreadsheetApp.getActive().toast('Membuat Google Form pendaftaran & estafet… (±1 menit)', 'Benteng Spirit Run', 60);
+  let form = '';
+  try { bangunLomba_(); form = 'Google Form pendaftaran perorangan & estafet sudah dibuat dan tersambung (lihat tab PANDUAN).\n\n'; }
+  catch (e) { form = 'Google Form belum berhasil dibuat (' + e.message + '). Jalankan menu "Buat ulang Google Form" nanti.\n\n'; }
   ui.alert('Siap untuk "' + kode + '"',
-    'PIN lama dihapus (pembeli membuat PIN sendiri) dan mesin diikat ke kode lomba ini.\n\n' +
+    'Mesin diikat ke kode lomba ini dan PIN lama dihapus.\n' + form +
     'Status masa aktif: ' + teksLisensi_(l) + '\n\n' +
     'Langkah berikutnya:\n1. Terapkan › Deployment baru › Aplikasi web (Jalankan sebagai: Saya, Akses: Siapa saja).\n' +
     '2. Salin URL /exec, kembali ke halaman panduan di web, lalu tempel di langkah 5 "Hubungkan ke panel".', ui.ButtonSet.OK);
+}
+
+function menuBangunForm() {
+  const ui = SpreadsheetApp.getUi();
+  SpreadsheetApp.getActive().toast('Memeriksa Google Form… (±1 menit)', 'Benteng Spirit Run', 60);
+  const r = bangunLomba_();
+  ui.alert('Google Form', (r.daftar || r.estafet ? 'Form yang hilang sudah dibuat ulang.' : 'Semua form sudah ada.') + ' Tautannya ada di tab PANDUAN.', ui.ButtonSet.OK);
 }
 
 function menuCekLisensi() {
@@ -376,14 +400,17 @@ function kunci_(lock) {
 /*  PENGATURAN                                                         */
 /* ------------------------------------------------------------------ */
 function pengaturanAwal_() {
+  const pembeli = !!kodeLomba_();
+  let namaLomba = '';
+  if (pembeli) { try { namaLomba = lisensi_().nama || ''; } catch (e) { } }
   return {
-    nama_acara: 'BENTENG SPIRIT RUN 2026',
-    penyelenggara: 'Pengurus Cabang PASI Kota Tangerang',
-    tanggal: 'Sabtu, 12 Desember 2026',
-    lokasi: 'Lapangan Ahmad Yani, Kota Tangerang',
+    nama_acara: pembeli ? (namaLomba || 'Lomba Atletik').toUpperCase() : 'BENTENG SPIRIT RUN 2026',
+    penyelenggara: pembeli ? '' : 'Pengurus Cabang PASI Kota Tangerang',
+    tanggal: pembeli ? '' : 'Sabtu, 12 Desember 2026',
+    lokasi: pembeli ? '' : 'Lapangan Ahmad Yani, Kota Tangerang',
     ketua_panitia: '',
     referee: '',
-    biaya: 160000,
+    biaya: pembeli ? 100000 : 160000,
     info_bayar: 'Transfer ke rekening panitia (isi di Pengaturan).',
     pendaftaran_buka: true,
     lintasan_penyisihan: 6,
@@ -894,8 +921,17 @@ function aturForm_(d) {
     if (!u) return;
     if (d.sheet && d.sheet !== sh.getName()) return;
     const f = FormApp.openByUrl(u);
+    if (d.hanyaOtomatis && formOtomatis_().indexOf(f.getId()) < 0) return;
     if (d.buka !== undefined) f.setAcceptingResponses(!!d.buka);
     if (d.perbaruiPilihan) {
+      if (formOtomatis_().indexOf(f.getId()) >= 0) {
+        const est = sh.getName() === SHEET_EST_FORM;
+        f.setTitle((est ? 'Pendaftaran Estafet ' : 'Pendaftaran ') + p.nama_acara);
+        f.setDescription(deskripsiForm_(p, est));
+      }
+      f.getItems(FormApp.ItemType.SECTION_HEADER).forEach(it => {
+        if (/pembayaran/i.test(it.getTitle())) it.asSectionHeaderItem().setHelpText(teksBayar_(p));
+      });
       f.getItems().forEach(it => {
         const t = it.getTitle().toLowerCase();
         const pilihan = t.indexOf('kategori estafet') >= 0 ? p.kategori_estafet.map(k => k.nama)
@@ -910,9 +946,21 @@ function aturForm_(d) {
     }
     hasil.push(sh.getName());
   });
-  log_('aturForm', JSON.stringify(d));
+  if (!d.diam) log_('aturForm', JSON.stringify(d));
   return infoForm_();
 }
+
+function formOtomatis_() { return JSON.parse(PropertiesService.getScriptProperties().getProperty('FORM_AUTO') || '[]'); }
+function teksBayar_(p) {
+  return String(p.info_bayar || '') + '\nBiaya: Rp ' + Number(p.biaya || 0).toLocaleString('id-ID') + ' per kategori.' +
+    '\nSetelah transfer, unggah bukti pembayaran (bila ada pertanyaan unggah) atau kirim ke panitia.';
+}
+function deskripsiForm_(p, est) {
+  return [p.nama_acara, [p.tanggal, p.lokasi].filter(Boolean).join(' — '), p.penyelenggara ? 'Penyelenggara: ' + p.penyelenggara : '',
+    est ? 'Satu formulir untuk satu tim estafet (4 pelari + 1 cadangan).' : 'Satu formulir untuk satu atlet. Boleh memilih lebih dari satu kategori.',
+    'Pendaftaran juga bisa lewat web (bisa unggah bukti bayar & daftar kolektif): ' + linkDaftar_()].filter(Boolean).join('\n');
+}
+function linkDaftar_() { const k = kodeLomba_(); return WEB_URL + 'daftar.html' + (k ? '?lomba=' + k : ''); }
 
 /**
  * d = {jenis:'perorangan'|'estafet', judul, deskripsi, multiKategori, kategori:[], ukuran:[]}
@@ -922,7 +970,7 @@ function buatForm_(d) {
   const p = pengaturan_();
   const judul = String(d.judul || ('Pendaftaran ' + p.nama_acara)).slice(0, 120);
   const form = FormApp.create(judul);
-  form.setDescription(String(d.deskripsi || (p.nama_acara + ' — ' + p.tanggal + ' — ' + p.lokasi)));
+  form.setDescription(String(d.deskripsi || deskripsiForm_(p, d.jenis === 'estafet')));
   form.setCollectEmail(false);
   form.setProgressBar(false);
   form.setConfirmationMessage('Terima kasih! Pendaftaran sudah kami terima. Panitia akan memvalidasi pembayaran dan mengumumkan nomor dada.');
@@ -945,8 +993,7 @@ function buatForm_(d) {
     const kats = d.kategori && d.kategori.length ? d.kategori : p.kategori.map(k => k.nama);
     if (d.multiKategori) wajib(form.addCheckboxItem().setTitle('Kategori Perlombaan').setChoiceValues(kats));
     else wajib(form.addMultipleChoiceItem().setTitle('Kategori Perlombaan').setChoiceValues(kats));
-    form.addSectionHeaderItem().setTitle('Pembayaran')
-      .setHelpText(String(p.info_bayar || '') + '\nBiaya: Rp ' + Number(p.biaya || 0).toLocaleString('id-ID') + ' per kategori.');
+    form.addSectionHeaderItem().setTitle('Pembayaran').setHelpText(teksBayar_(p));
     wajib(form.addListItem().setTitle('Ukuran Baju/Jersey').setChoiceValues(d.ukuran && d.ukuran.length ? d.ukuran : p.ukuran));
     wajib(form.addTextItem().setTitle('Nomor Tlp Aktif').setValidation(
       FormApp.createTextValidation().setHelpText('Isi angka saja, 9–15 digit.').requireTextMatchesPattern('^[0-9+]{9,15}$').build()));
@@ -957,12 +1004,16 @@ function buatForm_(d) {
   const ss = ss_();
   const sebelum = ss.getSheets().map(s => s.getSheetId());
   form.setDestination(FormApp.DestinationType.SPREADSHEET, ss.getId());
-  SpreadsheetApp.flush();
-  Utilities.sleep(1500);
-  const baru = ss_().getSheets().filter(s => sebelum.indexOf(s.getSheetId()) < 0)[0];
+  // tab jawaban dibuat Google beberapa detik kemudian
+  let baru = null;
+  for (let i = 0; i < 8 && !baru; i++) {
+    SpreadsheetApp.flush();
+    Utilities.sleep(1500);
+    baru = SpreadsheetApp.openById(ss.getId()).getSheets().filter(s => sebelum.indexOf(s.getSheetId()) < 0)[0];
+  }
   let namaSheet = '';
   if (baru) {
-    namaSheet = (d.jenis === 'estafet' ? 'Form Estafet ' : 'Form Daftar ') + Utilities.formatDate(new Date(), tz_(), 'dd-MM HHmm');
+    namaSheet = d.namaSheet || ((d.jenis === 'estafet' ? 'Form Estafet ' : 'Form Daftar ') + Utilities.formatDate(new Date(), tz_(), 'dd-MM HHmm'));
     try { baru.setName(namaSheet); } catch (e) { namaSheet = baru.getName(); }
     if (d.jenis !== 'estafet') {
       // kolom tambahan agar sama dengan Form Responses 1
@@ -972,11 +1023,86 @@ function buatForm_(d) {
     }
   }
   const p2 = pengaturan_();
+  const tambah = (arr, x) => (arr || []).indexOf(x) >= 0 ? arr : (arr || []).concat([x]);
   if (namaSheet) {
-    if (d.jenis === 'estafet') p2.sheet_estafet_form = (p2.sheet_estafet_form || []).concat([namaSheet]);
-    else p2.sheet_pendaftaran = (p2.sheet_pendaftaran || [SHEET_DAFTAR]).concat([namaSheet]);
+    if (d.jenis === 'estafet') p2.sheet_estafet_form = tambah(p2.sheet_estafet_form, namaSheet);
+    else p2.sheet_pendaftaran = tambah(d.namaSheet === SHEET_DAFTAR ? [] : (p2.sheet_pendaftaran || [SHEET_DAFTAR]), namaSheet);
     simpanPengaturan_(p2);
   }
+  if (d.otomatis) PropertiesService.getScriptProperties().setProperty('FORM_AUTO', JSON.stringify(formOtomatis_().concat([form.getId()])));
   log_('buatForm', judul + ' → ' + namaSheet);
-  return { judul: judul, editUrl: form.getEditUrl(), publikUrl: form.getPublishedUrl(), sheet: namaSheet, form: infoForm_() };
+  return { judul: judul, editUrl: form.getEditUrl(), publikUrl: form.getPublishedUrl(), sheet: namaSheet, form: d.otomatis ? null : infoForm_() };
+}
+
+/* ------------------------------------------------------------------ */
+/*  PEMBANGUN LOMBA BARU: Google Form + tab jawaban + panduan         */
+/* ------------------------------------------------------------------ */
+function adaForm_(nama) {
+  const sh = ss_().getSheetByName(nama);
+  if (!sh) return false;
+  try { return !!sh.getFormUrl(); } catch (e) { return false; }
+}
+
+function bangunLomba_() {
+  const ss = ss_();
+  const hasil = {};
+  // tab bawaan kosong / tab jawaban lama tanpa form: hapus agar nama bisa dipakai form baru
+  [SHEET_DAFTAR, SHEET_EST_FORM].forEach(n => {
+    const sh = ss.getSheetByName(n);
+    if (sh && !adaForm_(n) && sh.getLastRow() <= 1 && ss.getSheets().length > 1) ss.deleteSheet(sh);
+  });
+  if (!adaForm_(SHEET_DAFTAR)) {
+    const r = buatForm_({ jenis: 'perorangan', multiKategori: true, namaSheet: SHEET_DAFTAR, otomatis: true });
+    hasil.daftar = r;
+    const sh = ss_().getSheetByName(SHEET_DAFTAR);
+    if (sh) {
+      sh.getRange(1, 1, 1, sh.getLastColumn()).setFontWeight('bold').setBackground('#0f6b3a').setFontColor('#ffffff');
+      sh.setFrozenRows(1);
+    }
+  }
+  if (!adaForm_(SHEET_EST_FORM)) hasil.estafet = buatForm_({ jenis: 'estafet', namaSheet: SHEET_EST_FORM, otomatis: true });
+  // buang lembar kosong bawaan (Sheet1 / Lembar1)
+  ss_().getSheets().forEach(sh => {
+    if (/^(Sheet|Lembar|Sheet )\d+$/.test(sh.getName()) && sh.getLastRow() === 0 && ss_().getSheets().length > 1) ss_().deleteSheet(sh);
+  });
+  tulisPanduan_();
+  return hasil;
+}
+
+function tulisPanduan_() {
+  const ss = ss_();
+  let sh = ss.getSheetByName(SHEET_PANDUAN);
+  if (!sh) sh = ss.insertSheet(SHEET_PANDUAN, 0);
+  sh.clear();
+  const f = infoForm_().terhubung;
+  const link = n => { const x = f.filter(t => t.sheet === n)[0]; return x || {}; };
+  const d = link(SHEET_DAFTAR), e = link(SHEET_EST_FORM);
+  const rows = [
+    ['PANDUAN SISTEM PERLOMBAAN — ' + pengaturan_().nama_acara, ''],
+    ['', ''],
+    ['Panel panitia (kelola semua data)', WEB_URL + 'login.html'],
+    ['Pendaftaran atlet lewat web (bisa unggah bukti & daftar kolektif)', linkDaftar_()],
+    ['Google Form pendaftaran perorangan — tautan untuk atlet', d.publikUrl || '-'],
+    ['Google Form pendaftaran perorangan — edit', d.editUrl || '-'],
+    ['Google Form estafet — tautan untuk tim', e.publikUrl || '-'],
+    ['Google Form estafet — edit', e.editUrl || '-'],
+    ['', ''],
+    ['LANGKAH AWAL', ''],
+    ['1. Masuk panel → Pengaturan: isi nama acara, tanggal, lokasi, biaya, info pembayaran, kategori & rentang nomor dada, ukuran baju. Simpan.', 'Pilihan di Google Form ikut diperbarui otomatis.'],
+    ['2. (Opsional) Edit Google Form perorangan → + → Upload file → judul "Bukti Pembayaran".', 'Google tidak mengizinkan pertanyaan unggah dibuat otomatis.'],
+    ['3. Bagikan tautan pendaftaran web dan/atau Google Form ke peserta.', ''],
+    ['4. Validasi pembayaran di menu Pendaftar & Validasi, lalu cetak nomor dada, seri, dan hasil dari panel.', ''],
+    ['', ''],
+    ['JANGAN', ''],
+    ['• Mengubah nama tab "' + SHEET_DAFTAR + '", "' + SHEET_EST_FORM + '", atau tab yang diawali APP_.', 'Web membaca data dari tab-tab ini.'],
+    ['• Mengubah judul pertanyaan Google Form (boleh menambah pertanyaan baru).', 'Kolom dikenali dari judul pertanyaan.'],
+    ['• Menghapus kolom "Validasi Pembayaran" dan "No. Dada".', ''],
+  ];
+  sh.getRange(1, 1, rows.length, 2).setValues(rows);
+  sh.getRange('A1').setFontSize(14).setFontWeight('bold');
+  sh.getRange('A10').setFontWeight('bold'); sh.getRange('A16').setFontWeight('bold');
+  sh.getRange('A3:A8').setFontWeight('bold');
+  sh.setColumnWidth(1, 560); sh.setColumnWidth(2, 520);
+  sh.getRange(1, 1, rows.length, 2).setWrap(true).setVerticalAlignment('top');
+  ss.setActiveSheet(sh);
 }

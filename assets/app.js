@@ -230,7 +230,7 @@
   async function muat(pesan) {
     const d = await act(pesan || 'Mengambil data dari spreadsheet…', () => BSR.call('muat'));
     if (!d) return false;
-    S.set = d.pengaturan; S.reg = d.pendaftar || []; S.est = d.estafet || []; S.seri = d.seri || []; if (d.form) S.form = d.form; S.aman = d.keamanan || null;
+    S.set = d.pengaturan; S.reg = d.pendaftar || []; S.est = d.estafet || []; S.seri = d.seri || []; if (d.form) S.form = d.form; S.aman = d.keamanan || null; S.lomba = d.lomba || null;
     siapkan();
     $('#acara-nama').textContent = S.set.nama_acara;
     const sy = $('#sync');
@@ -284,8 +284,8 @@
     const seriTotal = rows.reduce((s, r) => s + Math.ceil(r.a / L) + Math.ceil(r.b / L), 0);
     const baru = S.reg.slice().sort((x, y) => String(y.ts).localeCompare(String(x.ts))).slice(0, 7);
     el.innerHTML = head(S.set.nama_acara, esc([S.set.tanggal, S.set.lokasi].filter(Boolean).join(' • ')),
-      '<a class="btn" href="daftar.html" target="_blank" rel="noopener">' + ic('ext') + 'Halaman daftar</a><button class="btn btn-brand" id="ekspor-semua">' + ic('xls') + 'Ekspor semua (Excel)</button>') +
-      bannerAman() +
+      '<a class="btn" href="' + esc(linkDaftar()) + '" target="_blank" rel="noopener">' + ic('ext') + 'Halaman daftar</a><button class="btn btn-brand" id="ekspor-semua">' + ic('xls') + 'Ekspor semua (Excel)</button>') +
+      kartuMulai() + bannerAman() +
       '<div class="kpis">' +
       kpi('Atlet unik tervalidasi', angka(st.unik), angka(st.putra) + ' putra • ' + angka(st.putri) + ' putri', 'hl') +
       kpi('Slot lomba', angka(st.slot), 'pendaftaran per kategori') +
@@ -308,7 +308,31 @@
       langkah('4', 'Isi waktu → final → podium', 'Final ' + (S.set.lintasan_final || 8) + ' waktu terbaik, podium otomatis.', '#podium', 'Podium') +
       '</div></div>';
     $('#ekspor-semua').onclick = () => act('Menyusun workbook lengkap…', eksporSemua);
+    if ($('#mulai-tutup')) {
+      $('#mulai-tutup').onclick = () => { try { localStorage.setItem('bsr_mulai_' + S.lomba.kode, 'tutup'); } catch (x) { } HAL.dasbor(el); };
+      $('#mulai-salin').onclick = () => navigator.clipboard.writeText(linkDaftar()).then(() => toast('Tautan pendaftaran disalin.', 'ok'), () => { });
+      $$('[data-mulai=kat]').forEach(a => a.onclick = () => { try { localStorage.setItem('bsr_kat_ok_' + S.lomba.kode, '1'); } catch (x) { } });
+    }
   };
+  // tautan pendaftaran publik: lomba pembeli memakai ?lomba=kode agar tidak masuk ke lomba lain
+  const linkDaftar = () => (S.lomba && S.lomba.kode) ? new URL('daftar.html?lomba=' + encodeURIComponent(S.lomba.kode), location.href).href : new URL('daftar.html', location.href).href;
+  function kartuMulai() {
+    if (!S.lomba || !S.lomba.kode || BSR.demo) return '';
+    try { if (localStorage.getItem('bsr_mulai_' + S.lomba.kode) === 'tutup') return ''; } catch (x) { }
+    const s = S.set || {};
+    const ls = k => { try { return window.localStorage.getItem(k); } catch (x) { return null; } };
+    const cek = [
+      [!!(s.tanggal && s.lokasi), 'Lengkapi data acara', 'Nama acara, tanggal, lokasi, penyelenggara.', '#pengaturan'],
+      [!/isi di Pengaturan/i.test(s.info_bayar || ''), 'Isi info pembayaran & biaya', 'Nomor rekening/QRIS panitia dan biaya per kategori — tampil di web & Google Form.', '#pengaturan'],
+      [!!ls('bsr_kat_ok_' + S.lomba.kode), 'Periksa kategori & rentang nomor dada', 'Sesuaikan nomor lomba (TK, SD, SMP, …). Pilihan di Google Form ikut berubah otomatis saat disimpan.', '#pengaturan', 'kat'],
+      [!!ls('bsr_form_ok_' + S.lomba.kode), 'Cek Google Form', 'Form pendaftaran & estafet sudah dibuat otomatis. Bila perlu, tambah pertanyaan "Upload file" berjudul Bukti Pembayaran.', '#form', 'form'],
+      [S.reg.length > 0, 'Bagikan tautan pendaftaran', 'Kirim tautan web atau Google Form ke klub/sekolah. Data masuk otomatis ke panel ini.', '#form'],
+    ];
+    const selesai = cek.filter(c => c[0]).length;
+    return '<div class="card" style="margin-bottom:16px;border-color:var(--brand)"><div class="card-head"><h2>Mulai di sini · ' + selesai + '/' + cek.length + ' langkah</h2><button class="btn btn-sm btn-ghost" id="mulai-tutup">Sembunyikan</button></div>' +
+      '<ol style="margin:0;padding-left:20px;display:grid;gap:10px">' + cek.map(c => '<li style="' + (c[0] ? 'opacity:.55' : '') + '"><b>' + (c[0] ? '✓ ' : '') + esc(c[1]) + '</b><br><span class="muted small">' + esc(c[2]) + '</span> <a class="small" href="' + c[3] + '"' + (c[4] ? ' data-mulai="' + c[4] + '"' : '') + '>Buka</a></li>').join('') + '</ol>' +
+      '<div class="toolbar" style="margin-top:12px"><input class="input" readonly value="' + esc(linkDaftar()) + '" style="flex:1;min-width:220px" aria-label="Tautan pendaftaran"><button class="btn btn-sm" id="mulai-salin">' + ic('copy') + 'Salin tautan daftar</button></div></div>';
+  }
   function bannerAman() {
     const a = S.aman; if (!a || BSR.demo) return '';
     let h = '';
@@ -916,20 +940,21 @@
       return;
     }
     const F = S.form;
-    const linkDaftar = new URL('daftar.html', location.href).href;
+    const linkDaftarF = linkDaftar();
+    try { if (S.lomba && S.lomba.kode) localStorage.setItem('bsr_form_ok_' + S.lomba.kode, '1'); } catch (x) { }
     el.innerHTML = head('Google Form', 'Buat Google Form baru yang jawabannya langsung masuk ke spreadsheet ini, atau atur form yang sudah tersambung.', '<button class="btn" id="seg-form">' + ic('refresh') + 'Segarkan</button>') +
       '<div class="cols-2-1"><div class="stack"><div class="card"><div class="card-head"><h2>Form yang tersambung ke spreadsheet</h2></div>' +
       (F.terhubung && F.terhubung.length ? '<div class="stack" style="gap:10px">' + F.terhubung.map(f => '<div style="border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:200px"><div class="name">' + esc(f.judul) + '</div><div class="sub-line">Tab jawaban: <b>' + esc(f.sheet) + '</b></div></div>' +
         '<label class="switch"><input type="checkbox" class="fbuka" data-sheet="' + esc(f.sheet) + '" ' + (f.buka ? 'checked' : '') + '>' + (f.buka ? 'Menerima jawaban' : 'Ditutup') + '</label>' +
         '<a class="btn btn-sm" href="' + esc(f.publikUrl) + '" target="_blank" rel="noopener">' + ic('ext') + 'Buka form</a><a class="btn btn-sm" href="' + esc(f.editUrl) + '" target="_blank" rel="noopener">' + ic('edit') + 'Edit</a><button class="btn btn-sm fpilihan" data-sheet="' + esc(f.sheet) + '" title="Samakan pilihan kategori & ukuran dengan Pengaturan">' + ic('refresh') + 'Perbarui pilihan</button></div>').join('') + '</div>'
         : kosong('Belum ada Google Form yang tersambung.', 'form')) + (F.utamaError ? '<p class="note warn small" style="margin-top:10px">' + esc(F.utamaError) + '</p>' : '') + '</div>' +
-      '<div class="card"><div class="card-head"><h2>Halaman pendaftaran web</h2></div><p class="muted">Alternatif Google Form: atlet daftar perorangan, kolektif (satu klub sekaligus), atau tim estafet — bukti bayar diunggah ke Google Drive dan datanya masuk ke tab <b>Form Responses 1</b>.</p><div class="toolbar"><input class="input" readonly value="' + esc(linkDaftar) + '" id="ld" style="flex:1;min-width:220px"><button class="btn" id="salin-ld">' + ic('copy') + 'Salin tautan</button><a class="btn btn-brand" href="daftar.html" target="_blank" rel="noopener">' + ic('ext') + 'Buka</a></div></div></div>' +
+      '<div class="card"><div class="card-head"><h2>Halaman pendaftaran web</h2></div><p class="muted">Alternatif Google Form: atlet daftar perorangan, kolektif (satu klub sekaligus), atau tim estafet — bukti bayar diunggah ke Google Drive dan datanya masuk ke tab <b>Form Responses 1</b>.</p><div class="toolbar"><input class="input" readonly value="' + esc(linkDaftarF) + '" id="ld" style="flex:1;min-width:220px"><button class="btn" id="salin-ld">' + ic('copy') + 'Salin tautan</button><a class="btn btn-brand" href="' + esc(linkDaftarF) + '" target="_blank" rel="noopener">' + ic('ext') + 'Buka</a></div></div></div>' +
       '<div class="card"><div class="card-head"><h2>Buat Google Form baru</h2></div><form id="fform">' +
       '<div class="field"><span>Jenis form</span><div class="seg" id="fjenis"><button type="button" aria-pressed="true" data-v="perorangan">Pendaftaran perorangan</button><button type="button" aria-pressed="false" data-v="estafet">Pendaftaran estafet</button></div></div>' +
       '<label class="field"><span>Judul form</span><input class="input" name="judul" required value="Pendaftaran ' + esc(S.set.nama_acara) + '"></label>' +
       '<label class="field"><span>Deskripsi</span><textarea class="input" name="deskripsi">' + esc(S.set.nama_acara + '\n' + [S.set.tanggal, S.set.lokasi].filter(Boolean).join(' — ') + '\nBiaya ' + rp(S.set.biaya) + ' per kategori.') + '</textarea></label>' +
       '<fieldset class="field" style="border:0;padding:0" id="fkat"><span>Kategori yang dibuka</span><div class="toolbar" style="gap:6px 14px">' + S.set.kategori.map(k => '<label class="check"><input type="checkbox" name="kat" value="' + esc(k.nama) + '" checked>' + esc(k.nama) + '</label>').join('') + '</div><label class="check" style="margin-top:8px"><input type="checkbox" name="multi"> Boleh pilih lebih dari satu kategori</label></fieldset>' +
-      '<p class="note small">Form dibuat di Google Drive Bos, jawabannya otomatis masuk ke <b>tab baru di spreadsheet ini</b> dan langsung terbaca di menu Pendaftar' + ' (estafet → menu Estafet). <br><b>Catatan Google:</b> pertanyaan <i>unggah file</i> tidak bisa dibuat otomatis — setelah form jadi, klik <b>Edit</b> → <b>+</b> → jenis <b>Upload file</b> → judul <i>Unggah Bukti Pembayaran</i>.</p>' +
+      '<p class="note small">Form dibuat di Google Drive Anda, jawabannya otomatis masuk ke <b>tab baru di spreadsheet ini</b> dan langsung terbaca di menu Pendaftar' + ' (estafet → menu Estafet). <br><b>Catatan Google:</b> pertanyaan <i>unggah file</i> tidak bisa dibuat otomatis — setelah form jadi, klik <b>Edit</b> → <b>+</b> → jenis <b>Upload file</b> → judul <i>Unggah Bukti Pembayaran</i>.</p>' +
       '<button class="btn btn-brand" style="width:100%;margin-top:12px" id="buat-form">' + ic('form') + 'Buat Google Form</button></form><div id="hasil-form"></div></div></div>';
     let jenis = 'perorangan';
     $$('#fjenis button').forEach(b => b.onclick = () => {
@@ -937,7 +962,7 @@
       $('#fkat').innerHTML = '<span>Kategori yang dibuka</span><div class="toolbar" style="gap:6px 14px">' + (jenis === 'estafet' ? S.set.kategori_estafet.map(k => k.nama) : S.set.kategori.map(k => k.nama)).map(k => '<label class="check"><input type="checkbox" name="kat" value="' + esc(k) + '" checked>' + esc(k) + '</label>').join('') + '</div>' + (jenis === 'estafet' ? '' : '<label class="check" style="margin-top:8px"><input type="checkbox" name="multi"> Boleh pilih lebih dari satu kategori</label>');
       $('[name=judul]').value = (jenis === 'estafet' ? 'Pendaftaran Estafet ' : 'Pendaftaran ') + S.set.nama_acara;
     });
-    $('#salin-ld').onclick = () => { navigator.clipboard.writeText(linkDaftar).then(() => toast('Tautan disalin.', 'ok'), () => { $('#ld').select(); }); };
+    $('#salin-ld').onclick = () => { navigator.clipboard.writeText(linkDaftarF).then(() => toast('Tautan disalin.', 'ok'), () => { $('#ld').select(); }); };
     $('#seg-form').onclick = async () => { const r = await act('Membaca form…', () => BSR.call('formInfo')); if (r) { S.form = r; HAL.form(el); } };
     $$('.fbuka').forEach(c => c.onchange = async () => { const r = await act(c.checked ? 'Membuka form…' : 'Menutup form…', () => BSR.call('aturForm', { sheet: c.dataset.sheet, buka: c.checked })); if (r) { S.form = r; HAL.form(el); toast(c.checked ? 'Form dibuka.' : 'Form ditutup.', 'ok'); } else c.checked = !c.checked; });
     $$('.fpilihan').forEach(b => b.onclick = async () => { const r = await act('Memperbarui pilihan…', () => BSR.call('aturForm', { sheet: b.dataset.sheet, perbaruiPilihan: true })); if (r) { S.form = r; toast('Pilihan kategori & ukuran sudah sama dengan Pengaturan.', 'ok'); } });
@@ -961,7 +986,7 @@
   HAL.pengaturan = el => {
     const s = S.set;
     const katRow = (k, i, est) => '<tr><td><input class="input input-sm" data-f="nama" value="' + esc(k.nama) + '" aria-label="Nama kategori"></td><td><input class="input input-sm num" type="number" data-f="awal" value="' + k.awal + '" style="width:84px" aria-label="Nomor awal"></td><td><input class="input input-sm num" type="number" data-f="akhir" value="' + k.akhir + '" style="width:84px" aria-label="Nomor akhir"></td><td><select class="input input-sm" data-f="warna" aria-label="Warna">' + ['Kuning', 'Merah', 'Biru', 'Abu-abu'].map(w => '<option' + (k.warna === w ? ' selected' : '') + '>' + w + '</option>').join('') + '</select></td><td class="r"><button type="button" class="btn btn-sm btn-icon btn-danger hapus-kat" aria-label="Hapus kategori">' + ic('trash') + '</button></td></tr>';
-    el.innerHTML = head('Pengaturan', 'Tersimpan di tab APP_PENGATURAN spreadsheet. Data lama Bos tidak diubah.', '<button class="btn btn-brand" id="simpan-set">' + ic('save') + 'Simpan pengaturan</button>') +
+    el.innerHTML = head('Pengaturan', 'Tersimpan di tab APP_PENGATURAN spreadsheet. Pilihan kategori, ukuran, dan info bayar di Google Form ikut diperbarui saat disimpan.', '<button class="btn btn-brand" id="simpan-set">' + ic('save') + 'Simpan pengaturan</button>') +
       '<div class="cols"><div class="card"><h2>Acara</h2>' +
       fld('nama_acara', 'Nama acara', s.nama_acara) + fld('penyelenggara', 'Penyelenggara', s.penyelenggara) +
       '<div class="grid-2">' + fld('tanggal', 'Hari / tanggal', s.tanggal) + fld('lokasi', 'Lokasi', s.lokasi) + fld('ketua_panitia', 'Nama ketua panitia (tanda tangan)', s.ketua_panitia) + fld('referee', 'Nama referee / juri utama', s.referee) + '</div>' +
@@ -996,7 +1021,7 @@
       const bad = v.kategori.concat(v.kategori_estafet).find(k => !(k.akhir >= k.awal));
       if (bad) { toast('Rentang nomor "' + bad.nama + '" tidak benar.', 'err'); return; }
       const r = await act('Menyimpan pengaturan…', () => BSR.call('simpanPengaturan', v));
-      if (r) { S.set = r; siapkan(); $('#acara-nama').textContent = r.nama_acara; HAL.pengaturan(el); toast('Pengaturan tersimpan.', 'ok'); }
+      if (r) { S.set = r; siapkan(); $('#acara-nama').textContent = r.nama_acara; try { if (S.lomba && S.lomba.kode) localStorage.setItem('bsr_kat_ok_' + S.lomba.kode, '1'); } catch (x) { } S.form = null; HAL.pengaturan(el); toast('Pengaturan tersimpan. Google Form ikut diperbarui.', 'ok'); }
     };
     $('#impor-est').onclick = async () => { if (await konfirmasi('Impor estafet', 'Ganti data estafet aplikasi dengan isi tab <b>ESTAFET</b> lama? Tim yang daftar lewat web akan tertimpa.', 'Impor', true)) { const r = await act('Mengimpor…', () => BSR.call('imporEstafetLama')); if (r) { S.est = r; siapkan(); toast(r.length + ' tim diimpor.', 'ok'); } } };
     $('#simpan-api').onclick = () => { BSR.setApiUrl($('#api').value); toast('Alamat disimpan. Silakan keluar lalu masuk lagi.', 'ok'); };

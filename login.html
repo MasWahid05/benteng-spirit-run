@@ -112,8 +112,8 @@
 <div id="loading" class="loading hidden" role="alert"><div style="text-align:center"><div class="spinner" style="margin:auto"></div><p id="loading-msg">Memeriksa PIN…</p></div></div>
 
 <script src="assets/config.js?v=11"></script>
-<script src="assets/api.js?v=13"></script>
-<script src="assets/akun.js?v=13"></script>
+<script src="assets/api.js?v=14"></script>
+<script src="assets/akun.js?v=14"></script>
 <script>
 (function () {
   const $ = s => document.querySelector(s);
@@ -207,7 +207,7 @@
         '<ul class="small"><li>Di spreadsheet salinan, tunggu beberapa detik sampai muncul menu <b>Benteng Spirit Run</b> di bagian atas (muat ulang halaman bila belum ada).</li>' +
         '<li>Pilih <b>Benteng Spirit Run › Siapkan untuk lomba baru…</b></li>' +
         '<li>Google meminta izin: pilih akun Anda → <b>Lanjutan</b> → <b>Buka … (tidak aman)</b> → <b>Izinkan</b>. Ini wajar: skrip berjalan di akun Anda sendiri, bukan aplikasi pihak lain.</li>' +
-        '<li>Ulangi menu yang sama, lalu tempel kode ini:</li></ul>' +
+        '<li>Ulangi menu yang sama, lalu tempel kode ini. Sistem otomatis membuat <b>Google Form pendaftaran perorangan & estafet</b>, tab jawabannya, dan tab <b>PANDUAN</b> berisi semua tautan (±1 menit, tunggu sampai muncul pesan "Siap").</li></ul>' +
         '<div class="toolbar"><code id="w-kode-tampil">' + esc(a.lomba || '—') + '</code><button class="btn btn-sm" type="button" id="w-salin">Salin kode</button></div></li>' +
       '<li class="' + (step1 ? '' : 'lock') + '"><b class="t">Aktifkan mesin (deploy)</b>' +
         '<ul class="small"><li>Menu <b>Ekstensi › Apps Script</b>.</li><li>Kanan atas: <b>Terapkan › Deployment baru</b>.</li><li>Ikon roda gigi → pilih <b>Aplikasi web</b>.</li>' +
@@ -245,7 +245,7 @@
         const l = (await BSR.cekMesin(url)).lisensi || {};
         if (!l.ok) throw new Error('Mesin terhubung, tetapi masa aktif belum terbaca (' + (l.alasan || '-') + '). Tunggu 1 menit lalu tekan lagi.');
         BSR.setToken(null); BSR.setSessionApi(url);
-        tulis('<span class="ok">Berhasil terhubung!</span> Sekarang buat PIN panitia Anda.');
+        tulis('<span class="ok">Berhasil terhubung!</span> Sekarang buat PIN panitia Anda, lalu ikuti kartu "Mulai di sini" di Dasbor.');
         setTimeout(() => location.replace('login.html'), 1200);
       } catch (err) { tulis(esc(err.message), 'err'); b.disabled = false; }
     };
