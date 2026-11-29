@@ -55,6 +55,7 @@
     </ol>
     <ul class="inc"><li>Panel panitia lengkap seperti di <a href="panel.html?demo=1">mode demo</a></li><li>Tautan pendaftaran atlet khusus lomba Anda</li><li>Ekspor Excel & PDF: start list, nomor dada, rekap, podium</li><li>Data tersimpan di spreadsheet lomba Anda sendiri</li></ul>
     <div class="toolbar" style="margin-top:18px"><a class="btn btn-brand" id="bayar" target="_blank" rel="noopener" href="#">Bayar di Lynk.id</a><a class="btn" href="panel.html?demo=1">Coba demo dulu</a></div>
+    <p class="small muted" id="bayar-note" style="margin:10px 0 0">Di halaman Lynk.id, isi kolom <b>Email</b> dengan email Google yang akan dipakai masuk panel. Setelah bayar, Lynk.id membawa Anda kembali ke formulir konfirmasi.</p>
   </section>
 
   <form class="cardB" id="f">
@@ -70,7 +71,7 @@
   </form>
 </main>
 
-<script src="assets/config.js?v=11"></script>
+<script src="assets/config.js?v=13"></script>
 <script>
 (function () {
   try { const t = localStorage.getItem('bsr_tema'); if (t) document.documentElement.dataset.theme = t; } catch (e) { }
@@ -79,7 +80,7 @@
   const q = new URLSearchParams(location.search);
   const sudah = q.get('sudah') === '1';
   if (C.harga) { $('#harga').textContent = C.harga; $('#harga').hidden = false; }
-  if (C.lynk) $('#bayar').href = C.lynk; else { $('#bayar').textContent = 'Tanya cara bayar via WhatsApp'; $('#bayar').href = 'https://wa.me/' + C.waAdmin + '?text=' + encodeURIComponent('Halo Kak Wahid, saya tertarik memakai Sistem Perlombaan Benteng Spirit Run untuk lomba kami. Bagaimana cara pembayarannya?'); }
+  if (C.lynk) { $('#bayar').href = C.lynk; $('#bayar').textContent = 'Bayar ' + (C.harga ? C.harga.split(' ')[0] + ' ' : '') + 'di Lynk.id'; } else { $('#bayar-note').hidden = true; $('#bayar').textContent = 'Tanya cara bayar via WhatsApp'; $('#bayar').href = 'https://wa.me/' + C.waAdmin + '?text=' + encodeURIComponent('Halo Kak Wahid, saya tertarik memakai Sistem Perlombaan Benteng Spirit Run untuk lomba kami. Bagaimana cara pembayarannya?'); }
   if (q.get('email')) $('#email').value = q.get('email');
   if (sudah) {
     $('#judul').innerHTML = 'Terima kasih! <em>Satu langkah lagi.</em>';
