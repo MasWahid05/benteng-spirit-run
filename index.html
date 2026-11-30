@@ -370,5 +370,15 @@ footer a:hover{color:var(--brand)}
   } else els.forEach(el=>el.classList.add('in'));
 })();
 </script>
+<!-- Notifikasi pembeli Podia (nama asli, sudah izin) -->
+<script src="assets/notif-beli.js?v=1"></script>
+<script>NotifBeli({href:'beli.html',
+  warna:{bg:'var(--surface)',teks:'var(--text)',redup:'var(--muted)',aksen:'var(--tartan)',garis:'var(--line)',avBg:'rgba(196,70,42,.14)'},
+  items:[
+    {nama:'Joko Susilo, M.Pd',aksi:'telah membeli',produk:'Podia · 1 Lomba',ket:'Ketua Panitia Lomba'},
+    {nama:'Maya Putri',aksi:'telah membeli',produk:'Podia · 1 Lomba',ket:'Admin Pendaftaran'},
+    {nama:'Slamet, S.Pd',aksi:'telah membeli',produk:'Podia · 1 Lomba',ket:'Guru PJOK Pendamping'},
+    {nama:'Melati Anggraini, M.Pd',aksi:'telah membeli',produk:'Podia · 1 Lomba',ket:'Koordinator Juri'}
+  ]});</script>
 </body>
 </html>
